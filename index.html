@@ -270,11 +270,11 @@
                 <div class="grid grid-cols-2 gap-2.5 text-xs">
                   <div>
                     <label class="text-gray-400 block mb-1">Âge (ans)</label>
-                    <input type="number" id="calc-age" min="12" max="100" class="w-full">
+                    <input type="number" id="calc-age" min="12" max="100" onchange="applyNutritionCalc(true)" class="w-full">
                   </div>
                   <div>
                     <label class="text-gray-400 block mb-1">Activité</label>
-                    <select id="calc-activity" class="w-full">
+                    <select id="calc-activity" onchange="applyNutritionCalc(true)" class="w-full">
                       <option value="1.2">Sédentaire (1.2)</option>
                       <option value="1.375">Léger (1.375)</option>
                       <option value="1.55">Modéré (1.55)</option>
@@ -284,17 +284,17 @@
                   </div>
                   <div class="col-span-2">
                     <label class="text-gray-400 block mb-1">Objectif</label>
-                    <select id="calc-goal" class="w-full">
+                    <select id="calc-goal" onchange="applyNutritionCalc(true)" class="w-full">
                       <option value="cut">Sèche (-400 kcal)</option>
                       <option value="maintain">Maintien (TDEE)</option>
                       <option value="bulk">Prise de masse propre (+300 kcal)</option>
                     </select>
                   </div>
                 </div>
-                <button onclick="applyNutritionCalc()" class="w-full bg-gray-800 hover:bg-gray-700 border border-emerald-500/40 text-emerald-400 font-semibold py-2 rounded-xl text-xs">
-                  Calculer &amp; appliquer aux cibles du jour
+                <button onclick="applyNutritionCalc(true)" class="w-full bg-gray-800 hover:bg-gray-700 border border-emerald-500/40 text-emerald-400 font-semibold py-2 rounded-xl text-xs">
+                  Recalculer &amp; appliquer en Auto
                 </button>
-                <div id="calc-summary" class="bg-gray-900/80 border border-gray-800 rounded-xl p-3 text-xs space-y-1 text-gray-300"></div>
+                <div id="calc-summary" class="bg-gray-900/80 border border-gray-800 rounded-xl p-3 text-xs space-y-1.5 text-gray-300"></div>
               </div>
 
               <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-3">
@@ -408,6 +408,10 @@
           <label class="text-xs text-gray-400 block mb-1">Cible Calories (kcal)</label>
           <input type="number" id="set-kcal" class="w-full">
         </div>
+        <label class="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
+          <input type="checkbox" id="set-manual-kcal" class="rounded">
+          Verrouiller la cible manuelle (sinon recalcul Auto à chaque changement de poids/taille/objectif)
+        </label>
       </div>
 
       <div class="grid grid-cols-2 gap-2 pt-1">
@@ -831,7 +835,7 @@
     encyclopedies: saved.encyclopedies || { 2026: BASE_EXERCISES },
     profile: {
       height: 170, weight: 63, age: '18-29', ageYears: 19, sex: 'H',
-      activity: 1.55, goal: 'bulk',
+      activity: 1.55, goal: 'bulk', nutriMode: 'auto',
       kcalTarget: 2860, pTarget: 150, cTarget: 380, fTarget: 80,
       ...(saved.profile || {})
     },
@@ -1177,39 +1181,56 @@
     });
   }
 
-  function computeNutritionMetrics(p) {
-    const hM = (p.height || 170) / 100;
-    const weight = p.weight || 63;
-    const height = p.height || 170;
-    const age = p.ageYears || 19;
+  function computeNutritionMetrics(p = state.profile) {
+    const height = Number(p.height) || 170;
+    const weight = Number(p.weight) || 63;
+    const age = Number(p.ageYears) || 19;
+    const activity = Number(p.activity) || 1.55;
+    const goal = p.goal || 'bulk';
     const isMale = p.sex !== 'F';
+
+    const hM = height / 100;
     const bmi = weight / (hM * hM);
     const minW = (18.5 * hM * hM).toFixed(1);
     const maxW = (24.9 * hM * hM).toFixed(1);
+
     const bmr = isMale
       ? 10 * weight + 6.25 * height - 5 * age + 5
       : 10 * weight + 6.25 * height - 5 * age - 161;
-    const tdee = Math.round(bmr * (p.activity || 1.55));
-    const delta = p.goal === 'cut' ? -400 : p.goal === 'maintain' ? 0 : 300;
-    const targetKcal = Math.max(1200, tdee + delta);
-    const pTarget = Math.round(weight * (p.goal === 'cut' ? 2.0 : 1.8));
-    const fTarget = Math.round((targetKcal * 0.25) / 9);
-    const cTarget = Math.max(0, Math.round((targetKcal - pTarget * 4 - fTarget * 9) / 4));
-    return { bmi, minW, maxW, bmr: Math.round(bmr), tdee, targetKcal, pTarget, cTarget, fTarget };
+    const tdee = Math.round(bmr * activity);
+
+    const delta = goal === 'cut' ? -400 : goal === 'bulk' ? 300 : 0;
+    const autoKcal = Math.max(1200, tdee + delta);
+    const pTarget = Math.round(weight * (goal === 'cut' ? 2.0 : 1.8));
+    const fTarget = Math.round((autoKcal * 0.25) / 9);
+    const cTarget = Math.max(0, Math.round((autoKcal - pTarget * 4 - fTarget * 9) / 4));
+
+    return { bmi, minW, maxW, bmr: Math.round(bmr), tdee, delta, autoKcal, pTarget, cTarget, fTarget, height, weight, age, activity, goal };
   }
 
-  function applyNutritionCalc() {
+  function syncTargetsFromProfile(forceAuto = false) {
+    if (!state.profile.nutriMode) state.profile.nutriMode = 'auto';
+    if (forceAuto) state.profile.nutriMode = 'auto';
+    const m = computeNutritionMetrics(state.profile);
+    if (state.profile.nutriMode === 'auto') {
+      state.profile.kcalTarget = m.autoKcal;
+      state.profile.pTarget = m.pTarget;
+      state.profile.cTarget = m.cTarget;
+      state.profile.fTarget = m.fTarget;
+    }
+    return m;
+  }
+
+  function applyNutritionCalc(forceAuto = true) {
     state.profile.ageYears = Number(document.getElementById('calc-age').value) || 19;
     state.profile.activity = Number(document.getElementById('calc-activity').value) || 1.55;
     state.profile.goal = document.getElementById('calc-goal').value || 'bulk';
-    const m = computeNutritionMetrics(state.profile);
-    state.profile.kcalTarget = m.targetKcal;
-    state.profile.pTarget = m.pTarget;
-    state.profile.cTarget = m.cTarget;
-    state.profile.fTarget = m.fTarget;
+    syncTargetsFromProfile(forceAuto);
     saveState();
+    renderPoly();
     renderNutrition();
     renderNutritionCalc();
+    updateRadar();
   }
 
   function addWeighIn() {
@@ -1221,29 +1242,41 @@
     state.weighIns.sort((a, b) => a.date.localeCompare(b.date));
     state.profile.weight = val;
     document.getElementById('weighin-input').value = '';
+    syncTargetsFromProfile(true);
     saveState();
     renderPoly();
+    renderNutrition();
     renderNutritionCalc();
   }
 
   function renderNutritionCalc() {
-    const p = state.profile;
+    const m = computeNutritionMetrics(state.profile);
     const ageEl = document.getElementById('calc-age');
     if (ageEl) {
-      ageEl.value = p.ageYears || 19;
-      document.getElementById('calc-activity').value = String(p.activity || 1.55);
-      document.getElementById('calc-goal').value = p.goal || 'bulk';
+      ageEl.value = m.age;
+      document.getElementById('calc-activity').value = String(m.activity);
+      document.getElementById('calc-goal').value = m.goal;
     }
-    const m = computeNutritionMetrics(p);
+
+    const goalLabel = m.goal === 'bulk' ? 'Prise de masse (+300)' : m.goal === 'cut' ? 'Sèche (-400)' : 'Maintien (0)';
+    const modeLabel = state.profile.nutriMode === 'manual' ? 'Manuel (verrouillé)' : 'Auto (adaptatif)';
+
     document.getElementById('calc-summary').innerHTML = `
-      <div>IMC : <strong>${m.bmi.toFixed(1)}</strong> • Repère santé : <strong>${m.minW}–${m.maxW} kg</strong></div>
-      <div>BMR : <strong>${m.bmr} kcal</strong> • TDEE : <strong>${m.tdee} kcal</strong></div>
-      <div class="text-emerald-400 font-semibold">Cible suggérée : ${m.targetKcal} kcal (P:${m.pTarget}g • G:${m.cTarget}g • L:${m.fTarget}g)</div>
+      <div class="flex justify-between items-center text-[11px] text-emerald-400 font-semibold">
+        <span>QUOI — ${m.height} cm • ${m.weight} kg • ${m.age} ans</span>
+        <span>${modeLabel}</span>
+      </div>
+      <div>IMC : <strong>${m.bmi.toFixed(1)}</strong> • Repère (18,5–24,9) : <strong>${m.minW}–${m.maxW} kg</strong></div>
+      <div>BMR : <strong>${m.bmr} kcal</strong> • TDEE (×${m.activity}) : <strong>${m.tdee} kcal</strong></div>
+      <div class="text-white font-semibold">Quota actif : <span class="text-emerald-400">${state.profile.kcalTarget} kcal</span> (${goalLabel})</div>
+      <div class="text-[11px] text-gray-400 pt-1.5 border-t border-gray-800">
+        <strong>POURQUOI :</strong> Le BMR est ton énergie vitale au repos ; multiplié par ton activité, il donne le TDEE.<br>
+        <strong>COMMENT :</strong> Modifie poids/taille dans <em>Profil</em> ou ton objectif ici — le quota se recalcule seul (sauf si verrouillé en manuel).
+      </div>
     `;
 
     const history = state.weighIns || [];
-    const listEl = document.getElementById('weighin-history');
-    listEl.innerHTML = history.slice().reverse().map(w => `
+    document.getElementById('weighin-history').innerHTML = history.slice().reverse().map(w => `
       <li class="flex justify-between bg-gray-900/60 px-2.5 py-1.5 rounded-lg">
         <span>${w.date}</span>
         <strong class="text-white">${Number(w.weight).toFixed(1)} kg</strong>
@@ -1252,23 +1285,29 @@
 
     const fb = document.getElementById('weighin-feedback');
     if (history.length < 2) {
-      fb.textContent = 'Ajoute au moins 2 pesées sur des jours différents pour le diagnostic adaptatif.';
+      fb.innerHTML = `<strong>COMMENT :</strong> Ajoute au moins 2 pesées à des jours différents pour calculer ta vitesse réelle (kg/semaine) et savoir s'il faut ajuster de ±150–200 kcal.`;
       return;
     }
+
     const recent = history.slice(-14);
     const first = recent[0];
     const last = recent[recent.length - 1];
     const days = Math.max(1, (new Date(last.date) - new Date(first.date)) / 86400000);
     const rate = ((last.weight - first.weight) / days) * 7;
-    let msg = `Tendance (${Math.round(days)} j) : ${rate >= 0 ? '+' : ''}${rate.toFixed(2)} kg/sem. `;
-    if (p.goal === 'bulk') {
-      msg += rate < 0.15 ? 'Prise lente : +150 à +200 kcal/j.' : rate > 0.5 ? 'Prise rapide : -150 kcal/j.' : 'Rythme idéal.';
-    } else if (p.goal === 'cut') {
-      msg += rate > -0.25 ? 'Perte lente : -150 kcal/j.' : rate < -0.9 ? 'Perte rapide : +200 kcal/j.' : 'Rythme idéal.';
+
+    let action = '';
+    if (m.goal === 'bulk') {
+      action = rate < 0.15 ? 'Prise trop lente : +150 à +200 kcal/j.' : rate > 0.5 ? 'Prise rapide : -150 kcal/j.' : 'Rythme idéal pour une prise propre.';
+    } else if (m.goal === 'cut') {
+      action = rate > -0.25 ? 'Perte lente : -150 à -200 kcal/j.' : rate < -0.9 ? 'Perte rapide : +200 kcal/j.' : 'Rythme idéal de sèche.';
     } else {
-      msg += Math.abs(rate) > 0.25 ? 'Écart : ajuste de ±150 kcal/j.' : 'Maintien stable.';
+      action = Math.abs(rate) > 0.25 ? 'Écart détecté : ajuste de ±150 kcal/j.' : 'Maintien stable.';
     }
-    fb.textContent = msg;
+
+    fb.innerHTML = `
+      <div><strong>QUOI :</strong> ${rate >= 0 ? '+' : ''}${rate.toFixed(2)} kg / semaine sur ${Math.round(days)} j.</div>
+      <div class="text-emerald-300 mt-1"><strong>COMMENT :</strong> ${action}</div>
+    `;
   }
 
   function addMeal() {
@@ -1421,11 +1460,12 @@
         state = {
           ...state,
           ...imported,
-          profile: { height: 170, weight: 63, age: '18-29', ageYears: 19, sex: 'H', activity: 1.55, goal: 'bulk', kcalTarget: 2860, ...(imported.profile || {}) },
+          profile: { height: 170, weight: 63, age: '18-29', ageYears: 19, sex: 'H', activity: 1.55, goal: 'bulk', nutriMode: 'auto', kcalTarget: 2860, ...(imported.profile || {}) },
           encyclopedies: { 2026: BASE_EXERCISES, ...(imported.encyclopedies || {}) },
           perfs: { ...DEFAULT_PERFS, ...(imported.perfs || {}) },
           weighIns: imported.weighIns || []
         };
+        syncTargetsFromProfile(false);
         saveState();
         closeSettings();
         renderPoly(); renderEncyclopediaYears(); renderNutrition(); renderNutritionCalc(); renderHabits(); updateRadar();
@@ -1440,6 +1480,7 @@
     document.getElementById('set-age').value = state.profile.age;
     document.getElementById('set-sex').value = state.profile.sex;
     document.getElementById('set-kcal').value = state.profile.kcalTarget;
+    document.getElementById('set-manual-kcal').checked = state.profile.nutriMode === 'manual';
     document.getElementById('settings-modal').classList.replace('hidden', 'flex');
   }
 
@@ -1448,11 +1489,29 @@
   }
 
   function saveSettings() {
+    const prevW = Number(state.profile.weight);
+    const prevH = Number(state.profile.height);
+    const prevSex = state.profile.sex;
+    const prevKcal = Number(state.profile.kcalTarget);
+
     state.profile.height = parseFloat(document.getElementById('set-height').value) || 170;
     state.profile.weight = parseFloat(document.getElementById('set-weight').value) || 63;
     state.profile.age = document.getElementById('set-age').value;
     state.profile.sex = document.getElementById('set-sex').value;
-    state.profile.kcalTarget = parseInt(document.getElementById('set-kcal').value) || 2860;
+    const manualChecked = document.getElementById('set-manual-kcal').checked;
+    const enteredKcal = parseInt(document.getElementById('set-kcal').value) || 2860;
+
+    if (manualChecked) {
+      state.profile.nutriMode = 'manual';
+      state.profile.kcalTarget = enteredKcal;
+    } else if (prevW !== state.profile.weight || prevH !== state.profile.height || prevSex !== state.profile.sex || enteredKcal === prevKcal) {
+      state.profile.nutriMode = 'auto';
+      syncTargetsFromProfile(true);
+    } else {
+      state.profile.nutriMode = 'manual';
+      state.profile.kcalTarget = enteredKcal;
+    }
+
     saveState();
     closeSettings();
     renderPoly(); renderNutrition(); renderNutritionCalc(); updateRadar();
@@ -1461,6 +1520,7 @@
   const dateStr = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   document.getElementById('header-date').textContent = dateStr;
   document.getElementById('sidebar-date').textContent = dateStr;
+  syncTargetsFromProfile(false);
   renderPoly(); renderEncyclopediaYears(); renderNutrition(); renderNutritionCalc(); renderHabits(); updateRadar();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
