@@ -1,0 +1,16 @@
+{
+  "name": "LifeOS — Hygiène de Vie & Polyvalence",
+  "short_name": "LifeOS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1115",
+  "theme_color": "#0f1115",
+  "description": "Suivi nutrition, habitudes, séances et encyclopédie de polyvalence physique par année.",
+  "icons": [
+    {
+      "src": "https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/svgs/solid/bolt.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

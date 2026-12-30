@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LifeOS — Hygiène de Vie & Polyvalence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0f1115',
+            card: '#181b21',
+            accent: '#10b981'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0f1115;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .tab-content { display: none; animation: fadeIn 0.18s ease-out; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    input[type="number"], input[type="text"], select, textarea {
+      background-color: #232730;
+      border: 1px solid #323846;
+      color: white;
+      border-radius: 0.65rem;
+      padding: 0.5rem 0.75rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #10b981; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f1115">
+</head>
+<body class="antialiased min-h-screen">
+
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar Desktop -->
+    <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 bg-[#12141a] border-r border-gray-800 p-4 justify-between">
+      <div class="space-y-6">
+        <div class="flex items-center gap-3 px-2">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+            <i class="fa-solid fa-bolt"></i>
+          </div>
+          <div>
+            <div class="font-bold text-base leading-tight">LifeOS</div>
+            <div class="text-[11px] text-gray-400" id="sidebar-date">Aujourd'hui</div>
+          </div>
+        </div>
+
+        <nav class="space-y-1">
+          <button onclick="switchTab('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-emerald-500/15 text-emerald-400" data-tab="dashboard">
+            <i class="fa-solid fa-chart-pie w-5"></i> Accueil
+          </button>
+          <button onclick="switchTab('poly')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:bg-gray-800/60 hover:text-white" data-tab="poly">
+            <i class="fa-solid fa-trophy w-5"></i> Polyvalence
+          </button>
+          <button onclick="switchTab('encyclopedia')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:bg-gray-800/60 hover:text-white" data-tab="encyclopedia">
+            <i class="fa-solid fa-book-open w-5"></i> Encyclopédie
+          </button>
+          <button onclick="switchTab('nutrition')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:bg-gray-800/60 hover:text-white" data-tab="nutrition">
+            <i class="fa-solid fa-utensils w-5"></i> Nutrition
+          </button>
+          <button onclick="switchTab('habits')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:bg-gray-800/60 hover:text-white" data-tab="habits">
+            <i class="fa-solid fa-check-double w-5"></i> Suivi & Séances
+          </button>
+        </nav>
+      </div>
+
+      <button onclick="openSettings()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-gray-800/70 hover:bg-gray-800 text-gray-200">
+        <i class="fa-solid fa-sliders w-5"></i> Profil & Sauvegarde
+      </button>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="flex-1 md:pl-64 pb-24 md:pb-8 flex flex-col justify-between min-h-screen">
+
+      <div>
+        <!-- Top Header -->
+        <header class="sticky top-0 z-30 bg-[#0f1115]/90 backdrop-blur border-b border-gray-800 px-4 md:px-8 py-3 flex justify-between items-center">
+          <div class="flex items-center gap-2.5 md:hidden">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+              <i class="fa-solid fa-bolt"></i>
+            </div>
+            <div>
+              <h1 class="font-bold text-base leading-tight">LifeOS</h1>
+              <p class="text-[11px] text-gray-400" id="header-date">Aujourd'hui</p>
+            </div>
+          </div>
+          <div class="hidden md:block">
+            <h1 class="font-bold text-lg" id="page-title">Tableau de bord</h1>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="resetDay()" class="px-3 py-1.5 rounded-xl bg-gray-800/80 hover:bg-gray-700 text-xs text-gray-300">
+              <i class="fa-solid fa-rotate-left mr-1"></i> Reset jour
+            </button>
+            <button onclick="openSettings()" class="md:hidden w-9 h-9 rounded-full bg-gray-800 text-gray-300 flex items-center justify-center">
+              <i class="fa-solid fa-sliders"></i>
+            </button>
+          </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto p-4 md:p-8 space-y-5">
+
+          <!-- TAB 1: DASHBOARD -->
+          <section id="tab-dashboard" class="tab-content active space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 flex flex-col justify-between">
+                <div>
+                  <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-semibold text-gray-300">Objectif Nutrition</span>
+                    <span class="text-xs font-semibold text-emerald-400" id="dash-kcal-status">0 / 2860 kcal</span>
+                  </div>
+                  <div class="w-full bg-gray-800 h-3 rounded-full overflow-hidden mb-4">
+                    <div id="dash-kcal-bar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                  <div class="bg-gray-900/70 p-3 rounded-xl border border-gray-800/80">
+                    <div class="text-gray-400">Protéines</div>
+                    <div class="font-bold text-blue-400 text-base mt-0.5" id="dash-p">0g</div>
+                  </div>
+                  <div class="bg-gray-900/70 p-3 rounded-xl border border-gray-800/80">
+                    <div class="text-gray-400">Glucides</div>
+                    <div class="font-bold text-amber-400 text-base mt-0.5" id="dash-c">0g</div>
+                  </div>
+                  <div class="bg-gray-900/70 p-3 rounded-xl border border-gray-800/80">
+                    <div class="text-gray-400">Lipides</div>
+                    <div class="font-bold text-rose-400 text-base mt-0.5" id="dash-f">0g</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <div>
+                    <h2 class="text-sm font-semibold text-gray-200">Radar de Polyvalence (18 exercices)</h2>
+                    <p class="text-[11px] text-gray-400">Équilibre strict entre piliers • Plafond : Élite</p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2.5 py-1 rounded-full font-bold" id="dash-eq-score">Équilibre 0%</span>
+                    <span class="text-xs bg-gray-800 text-gray-300 px-2.5 py-1 rounded-full font-semibold" id="dash-elite-score">Vers Élite 0%</span>
+                  </div>
+                </div>
+                <div class="relative h-64 w-full flex items-center justify-center">
+                  <canvas id="radarChart"></canvas>
+                </div>
+                <div id="dash-pillars-summary" class="grid grid-cols-5 gap-1.5 text-center text-[10px]"></div>
+              </div>
+            </div>
+
+            <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5">
+              <div class="flex justify-between items-center mb-3">
+                <h2 class="text-sm font-semibold text-gray-200">Tâches du jour</h2>
+                <span class="text-xs text-gray-400" id="dash-habits-count">0/0</span>
+              </div>
+              <div id="dash-habits-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+            </div>
+          </section>
+
+          <!-- TAB 2: POLYVALENCE -->
+          <section id="tab-poly" class="tab-content space-y-4">
+            <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div>
+                <span class="text-gray-400">Profil actif :</span>
+                <strong class="text-white ml-1" id="poly-profile-label">170 cm • 63 kg • 18-29 ans • H</strong>
+                <span class="text-gray-500 ml-2" id="poly-count-label">18 exercices</span>
+              </div>
+              <button onclick="openSettings()" class="text-emerald-400 font-semibold hover:underline">Modifier le profil</button>
+            </div>
+
+            <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" id="poly-filters">
+              <button data-cat="all" onclick="filterPoly('all')" class="poly-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-black whitespace-nowrap">Tout</button>
+              <button data-cat="force" onclick="filterPoly('force')" class="poly-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-800 text-gray-300 whitespace-nowrap">Force</button>
+              <button data-cat="cali" onclick="filterPoly('cali')" class="poly-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-800 text-gray-300 whitespace-nowrap">Calisthenics</button>
+              <button data-cat="explo" onclick="filterPoly('explo')" class="poly-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-800 text-gray-300 whitespace-nowrap">Explosivité</button>
+              <button data-cat="endur" onclick="filterPoly('endur')" class="poly-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-800 text-gray-300 whitespace-nowrap">Endurance</button>
+              <button data-cat="mobil" onclick="filterPoly('mobil')" class="poly-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-800 text-gray-300 whitespace-nowrap">Mobilité</button>
+            </div>
+
+            <div id="poly-cards-container" class="grid grid-cols-1 lg:grid-cols-2 gap-3.5"></div>
+          </section>
+
+          <!-- TAB 3: ENCYCLOPÉDIE (ARCHIVES PAR ANNÉE + ÂGE PAR EXO) -->
+          <section id="tab-encyclopedia" class="tab-content space-y-4">
+            <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs text-gray-400">Édition :</span>
+                <select id="ency-year-select" onchange="renderEncyclopedia()" class="text-xs font-bold"></select>
+                <span id="ency-year-badge" class="text-[11px] bg-emerald-500/20 text-emerald-400 px-2.5 py-0.5 rounded-full font-semibold">Édition active</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="ency-search" oninput="renderEncyclopedia()" placeholder="Rechercher un exercice..." class="text-xs w-48">
+                <button onclick="cloneNextYearEncyclopedia()" class="px-3 py-1.5 rounded-xl bg-gray-800 hover:bg-gray-700 text-xs text-gray-200 border border-gray-700">
+                  <i class="fa-solid fa-code-branch mr-1"></i> Archiver année suivante
+                </button>
+              </div>
+            </div>
+
+            <div id="ency-list" class="space-y-4"></div>
+          </section>
+
+          <!-- TAB 4: NUTRITION -->
+          <section id="tab-nutrition" class="tab-content space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="lg:col-span-2 bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-4">
+                <div class="flex justify-between items-center">
+                  <h2 class="text-sm font-semibold">Journal du jour</h2>
+                  <span class="text-sm font-bold text-emerald-400" id="nutri-total-kcal">0 / 2860 kcal</span>
+                </div>
+                <div class="grid grid-cols-3 gap-3 text-center text-xs">
+                  <div class="bg-gray-900 p-3 rounded-xl border border-gray-800">
+                    <div class="text-gray-400">Protéines</div>
+                    <div class="font-bold text-blue-400 text-base" id="nutri-p">0g</div>
+                    <div class="text-[11px] text-gray-500">/ 150g</div>
+                  </div>
+                  <div class="bg-gray-900 p-3 rounded-xl border border-gray-800">
+                    <div class="text-gray-400">Glucides</div>
+                    <div class="font-bold text-amber-400 text-base" id="nutri-c">0g</div>
+                    <div class="text-[11px] text-gray-500">/ 380g</div>
+                  </div>
+                  <div class="bg-gray-900 p-3 rounded-xl border border-gray-800">
+                    <div class="text-gray-400">Lipides</div>
+                    <div class="font-bold text-rose-400 text-base" id="nutri-f">0g</div>
+                    <div class="text-[11px] text-gray-500">/ 80g</div>
+                  </div>
+                </div>
+                <div id="meals-list" class="space-y-2"></div>
+              </div>
+
+              <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-3 h-fit">
+                <h3 class="text-xs font-semibold text-gray-300 uppercase tracking-wider">Ajouter un repas</h3>
+                <input type="text" id="meal-name" placeholder="Ex: Gratin (1 boîte 1L)" class="w-full text-sm">
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="number" id="meal-kcal" placeholder="Kcal" class="text-xs w-full">
+                  <input type="number" id="meal-p" placeholder="Prot (g)" class="text-xs w-full">
+                  <input type="number" id="meal-c" placeholder="Gluc (g)" class="text-xs w-full">
+                  <input type="number" id="meal-f" placeholder="Lip (g)" class="text-xs w-full">
+                </div>
+                <button onclick="addMeal()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold py-2.5 rounded-xl text-sm transition">
+                  <i class="fa-solid fa-plus mr-1"></i> Ajouter
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: HABITS & WORKOUTS -->
+          <section id="tab-habits" class="tab-content space-y-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-3">
+                <h2 class="text-sm font-semibold">Habitudes quotidiennes</h2>
+                <div class="flex gap-2">
+                  <input type="text" id="new-habit-input" placeholder="Ex: 2.5L d'eau, 10 min mobilité..." class="flex-1 text-sm">
+                  <button onclick="addHabit()" class="bg-emerald-500 hover:bg-emerald-600 text-black font-bold px-4 rounded-xl text-sm">+</button>
+                </div>
+                <div id="habits-manage-list" class="space-y-2 pt-2"></div>
+              </div>
+
+              <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-3">
+                <h2 class="text-sm font-semibold">Logger une séance de sport</h2>
+                <input type="text" id="workout-title" placeholder="Ex: Push / Tractions / 5K" class="w-full text-sm">
+                <textarea id="workout-notes" rows="2" placeholder="Détails (ex: Squat 3x5 @ 80kg, PR!)" class="w-full text-sm"></textarea>
+                <button onclick="addWorkout()" class="w-full bg-gray-800 hover:bg-gray-700 text-white font-semibold py-2.5 rounded-xl text-sm border border-gray-700">
+                  Enregistrer la séance
+                </button>
+                <div id="workouts-list" class="space-y-2 pt-2"></div>
+              </div>
+            </div>
+          </section>
+
+        </main>
+      </div>
+
+      <!-- Footer Sources -->
+      <footer class="border-t border-gray-800/80 bg-[#0d0f13] px-4 md:px-8 py-4 text-[11px] text-gray-400">
+        <div class="max-w-6xl mx-auto space-y-1">
+          <div class="font-semibold text-gray-300">Sources & référentiels statistiques (édition 2026) :</div>
+          <p>
+            Référentiel interne <em>Encyclopédie Analytique de Polyvalence Physique</em> •
+            Force (1RM & déclin lié à l'âge ~5 %/5 ans après 41 ans) : <strong>Strength Level</strong> (27,8 M utilisateurs, 195 M séries, 2026), <strong>Symmetric Strength</strong> & <strong>ExRx.net</strong> •
+            Pompes : <strong>ACSM / CPAFLA</strong> (20–69 ans) & <strong>FitnessGram</strong> (10–18 ans) •
+            Course à pied (5K / 10K / Semi-Marathon) : <strong>Running Level</strong> (3,48 M courses), <strong>Runsy / RunRepeat</strong> (35 M–107,9 M résultats).
+          </p>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Exercise Reference Modal -->
+  <div id="ref-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#181b21] border border-gray-800 rounded-2xl w-full max-w-xl p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex justify-between items-start gap-3">
+        <div>
+          <h2 id="ref-title" class="font-bold text-base text-white">Référentiel</h2>
+          <p id="ref-proto" class="text-xs text-gray-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeRef()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="ref-note" class="text-xs bg-amber-500/10 border border-amber-500/30 text-amber-300 rounded-xl p-3 hidden"></div>
+      <div id="ref-meaning" class="text-xs text-gray-300 bg-gray-900/80 border border-gray-800 rounded-xl p-3"></div>
+      <div id="ref-tables" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Settings & Export/Import Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-[#181b21] border border-gray-800 rounded-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <h2 class="font-bold text-base">Profil & Sauvegarde PC ↔ Mobile</h2>
+        <button onclick="closeSettings()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Taille (cm)</label>
+            <input type="number" id="set-height" class="w-full">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Poids de corps (kg)</label>
+            <input type="number" id="set-weight" class="w-full">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Tranche d'âge</label>
+            <select id="set-age" class="w-full text-xs">
+              <option value="12-17">12-17 ans</option>
+              <option value="18-29">18-29 ans</option>
+              <option value="30-49">30-49 ans</option>
+              <option value="50-69">50-69 ans</option>
+              <option value="70-80">70-80 ans</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">Sexe</label>
+            <select id="set-sex" class="w-full text-xs">
+              <option value="H">Homme</option>
+              <option value="F">Femme</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs text-gray-400 block mb-1">Cible Calories (kcal)</label>
+          <input type="number" id="set-kcal" class="w-full">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button onclick="exportData()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold py-2 rounded-xl text-xs border border-gray-700">
+          <i class="fa-solid fa-download mr-1"></i> Exporter JSON
+        </button>
+        <label class="bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold py-2 rounded-xl text-xs border border-gray-700 text-center cursor-pointer">
+          <i class="fa-solid fa-upload mr-1"></i> Importer JSON
+          <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+        </label>
+      </div>
+
+      <button onclick="saveSettings()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold py-2.5 rounded-xl text-sm">Sauvegarder</button>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Mobile -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#12141a]/95 backdrop-blur border-t border-gray-800 flex justify-around py-2 px-1">
+    <button onclick="switchTab('dashboard')" class="nav-btn text-emerald-400 flex flex-col items-center gap-0.5 w-1/5" data-tab="dashboard">
+      <i class="fa-solid fa-chart-pie text-base"></i>
+      <span class="text-[9px] font-medium">Accueil</span>
+    </button>
+    <button onclick="switchTab('poly')" class="nav-btn text-gray-400 flex flex-col items-center gap-0.5 w-1/5" data-tab="poly">
+      <i class="fa-solid fa-trophy text-base"></i>
+      <span class="text-[9px] font-medium">Poly.</span>
+    </button>
+    <button onclick="switchTab('encyclopedia')" class="nav-btn text-gray-400 flex flex-col items-center gap-0.5 w-1/5" data-tab="encyclopedia">
+      <i class="fa-solid fa-book-open text-base"></i>
+      <span class="text-[9px] font-medium">Encyclo</span>
+    </button>
+    <button onclick="switchTab('nutrition')" class="nav-btn text-gray-400 flex flex-col items-center gap-0.5 w-1/5" data-tab="nutrition">
+      <i class="fa-solid fa-utensils text-base"></i>
+      <span class="text-[9px] font-medium">Nutri</span>
+    </button>
+    <button onclick="switchTab('habits')" class="nav-btn text-gray-400 flex flex-col items-center gap-0.5 w-1/5" data-tab="habits">
+      <i class="fa-solid fa-check-double text-base"></i>
+      <span class="text-[9px] font-medium">Suivi</span>
+    </button>
+  </nav>
+
+<script>
+  const AGE_OPTIONS = ['12-17', '18-29', '30-49', '50-69', '70-80'];
+
+  const BASE_EXERCISES = [
+    {
+      id: 'deadlift', cat: 'force', name: '1.1 Soulevé de Terre (1RM)',
+      proto: 'Barre au sol, extension complète des hanches et genoux, épaules verrouillées.',
+      meaning: 'Chaîne postérieure (ischios, fessiers, érecteurs) et transmission axiale.',
+      unit: 'kg', isRatio: true, inverse: false,
+      ages: {
+        '12-17': [
+          { name: 'Débutant', label: '< 0.8x PDC', val: 0, pctH: '40%', pctF: '60%' },
+          { name: 'Intermédiaire', label: '1.2x PDC', val: 1.2, pctH: '45%', pctF: '35%' },
+          { name: 'Avancé', label: '1.7x PDC', val: 1.7, pctH: '15%', pctF: '5%' }
+        ],
+        '18-29': [
+          { name: 'Débutant', label: '< 1.0x PDC', val: 0, pctH: '30%', pctF: '50%' },
+          { name: 'Intermédiaire', label: '1.5x PDC', val: 1.5, pctH: '50%', pctF: '40%' },
+          { name: 'Avancé', label: '2.0x PDC', val: 2.0, pctH: '15%', pctF: '8%' },
+          { name: 'Élite', label: '2.5x+ PDC', val: 2.5, pctH: '5%', pctF: '2%' }
+        ],
+        '30-49': [
+          { name: 'Débutant', label: '< 0.8x PDC', val: 0, pctH: '40%', pctF: '60%' },
+          { name: 'Intermédiaire', label: '1.25x PDC', val: 1.25, pctH: '45%', pctF: '35%' },
+          { name: 'Avancé', label: '1.75x PDC', val: 1.75, pctH: '15%', pctF: '5%' }
+        ],
+        '50-69': [
+          { name: 'Débutant', label: '< 0.6x PDC', val: 0, pctH: '55%', pctF: '75%' },
+          { name: 'Intermédiaire', label: '1.0x PDC', val: 1.0, pctH: '35%', pctF: '20%' },
+          { name: 'Avancé', label: '1.4x PDC', val: 1.4, pctH: '10%', pctF: '5%' }
+        ],
+        '70-80': [
+          { name: 'Débutant', label: '< 0.5x PDC', val: 0, pctH: '65%', pctF: '85%' },
+          { name: 'Intermédiaire', label: '0.85x PDC', val: 0.85, pctH: '30%', pctF: '13%' },
+          { name: 'Avancé', label: '1.2x PDC', val: 1.2, pctH: '5%', pctF: '2%' }
+        ]
+      }
+    },
+    {
+      id: 'squat', cat: 'force', name: '1.2 Squat Arrière (1RM)',
+      proto: 'Flexion profonde (hanche sous genou), talons au sol, tronc verrouillé.',
+      meaning: 'Quadriceps, fessiers, stabilité du tronc et prévention de la dynapénie.',
+      unit: 'kg', isRatio: true, inverse: false,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '< 0.75x PDC', val: 0, pctH: '35%', pctF: '55%' },
+          { name: 'Intermédiaire', label: '1.25x PDC', val: 1.25, pctH: '45%', pctF: '37%' },
+          { name: 'Avancé', label: '1.75x PDC', val: 1.75, pctH: '15%', pctF: '7%' },
+          { name: 'Élite', label: '2.25x+ PDC', val: 2.25, pctH: '5%', pctF: '1%' }
+        ],
+        '30-49': [
+          { name: 'Débutant', label: '< 0.6x PDC', val: 0, pctH: '45%', pctF: '65%' },
+          { name: 'Intermédiaire', label: '1.0x PDC', val: 1.0, pctH: '40%', pctF: '30%' },
+          { name: 'Avancé', label: '1.5x PDC', val: 1.5, pctH: '15%', pctF: '5%' }
+        ],
+        '50-69': [
+          { name: 'Débutant', label: '< 0.45x PDC', val: 0, pctH: '60%', pctF: '80%' },
+          { name: 'Intermédiaire', label: '0.85x PDC', val: 0.85, pctH: '32%', pctF: '17%' },
+          { name: 'Avancé', label: '1.2x PDC', val: 1.2, pctH: '8%', pctF: '3%' }
+        ],
+        '70-80': [
+          { name: 'Débutant', label: '< 0.4x PDC', val: 0, pctH: '70%', pctF: '90%' },
+          { name: 'Intermédiaire', label: '0.7x PDC', val: 0.7, pctH: '25%', pctF: '9%' },
+          { name: 'Avancé', label: '1.0x PDC', val: 1.0, pctH: '5%', pctF: '1%' }
+        ]
+      }
+    },
+    {
+      id: 'bench', cat: 'force', name: '1.3 Développé Couché (1RM)',
+      proto: 'Dos à plat, contact poitrine sans rebond, extension complète.',
+      meaning: 'Force brute de poussée horizontale et intégrité de la coiffe des rotateurs.',
+      unit: 'kg', isRatio: true, inverse: false,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '< 0.5x PDC', val: 0, pctH: '30%', pctF: '70%' },
+          { name: 'Intermédiaire', label: '1.0x PDC', val: 1.0, pctH: '50%', pctF: '25%' },
+          { name: 'Avancé', label: '1.4x PDC', val: 1.4, pctH: '15%', pctF: '4%' },
+          { name: 'Élite', label: '1.8x+ PDC', val: 1.8, pctH: '5%', pctF: '1%' }
+        ],
+        '30-49': [
+          { name: 'Débutant', label: '< 0.4x PDC', val: 0, pctH: '40%', pctF: '80%' },
+          { name: 'Intermédiaire', label: '0.85x PDC', val: 0.85, pctH: '45%', pctF: '18%' },
+          { name: 'Avancé', label: '1.2x PDC', val: 1.2, pctH: '15%', pctF: '2%' }
+        ],
+        '50-69': [
+          { name: 'Débutant', label: '< 0.35x PDC', val: 0, pctH: '55%', pctF: '85%' },
+          { name: 'Intermédiaire', label: '0.7x PDC', val: 0.7, pctH: '35%', pctF: '13%' },
+          { name: 'Avancé', label: '1.0x PDC', val: 1.0, pctH: '10%', pctF: '2%' }
+        ],
+        '70-80': [
+          { name: 'Débutant', label: '< 0.3x PDC', val: 0, pctH: '65%', pctF: '90%' },
+          { name: 'Intermédiaire', label: '0.6x PDC', val: 0.6, pctH: '28%', pctF: '8%' },
+          { name: 'Avancé', label: '0.85x PDC', val: 0.85, pctH: '7%', pctF: '2%' }
+        ]
+      }
+    },
+    {
+      id: 'pushup', cat: 'cali', name: '2.1 Pompes Strictes',
+      proto: 'Répétitions continues, poitrine sol / cale 5cm, bras tendus (ACSM / FitnessGram).',
+      meaning: 'Endurance de poussée et gainage en chaîne cinétique fermée.',
+      unit: 'reps', isRatio: false, inverse: false,
+      ages: {
+        '12-17': [
+          { name: 'À améliorer', label: '< 10 H / < 5 F', val: 0, pctH: '25%', pctF: '25%' },
+          { name: 'Moyen (50e pct)', label: '14-18 H / 8-10 F', val: 14, pctH: '50%', pctF: '50%' },
+          { name: 'Bon / Avancé', label: '25+ H / 14+ F', val: 25, pctH: '25%', pctF: '25%' }
+        ],
+        '18-29': [
+          { name: 'À améliorer', label: '≤ 16 H / ≤ 9 F', val: 0, pctH: '20%', pctF: '20%' },
+          { name: 'Moyen', label: '17-21 H / 10-14 F', val: 17, pctH: '25%', pctF: '25%' },
+          { name: 'Bon', label: '22-28 H / 15-20 F', val: 22, pctH: '30%', pctF: '30%' },
+          { name: 'Très bon / Exc.', label: '29+ H / 21+ F', val: 29, pctH: '25%', pctF: '25%' }
+        ],
+        '30-49': [
+          { name: 'À améliorer', label: '≤ 11 H / ≤ 7 F', val: 0, pctH: '20%', pctF: '20%' },
+          { name: 'Moyen', label: '12-16 H / 8-12 F', val: 12, pctH: '25%', pctF: '25%' },
+          { name: 'Bon', label: '17-21 H / 13-19 F', val: 17, pctH: '30%', pctF: '30%' },
+          { name: 'Excellent', label: '30+ H / 27+ F', val: 30, pctH: '25%', pctF: '25%' }
+        ],
+        '50-69': [
+          { name: 'À améliorer', label: '≤ 6 H / ≤ 1 F', val: 0, pctH: '25%', pctF: '25%' },
+          { name: 'Moyen / Bon', label: '8-12 H / 5-11 F', val: 8, pctH: '50%', pctF: '50%' },
+          { name: 'Excellent', label: '18-21+ H / 17-21+ F', val: 18, pctH: '25%', pctF: '25%' }
+        ]
+      }
+    },
+    {
+      id: 'pullup', cat: 'cali', name: '2.2 Tractions Pronation',
+      proto: 'Suspension bras tendus, menton au-dessus de la barre, sans kipping.',
+      meaning: 'Rapport poids/force pure du haut du corps.',
+      unit: 'reps', isRatio: false, inverse: false,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '0 rep', val: 0, pctH: '50%', pctF: '85%' },
+          { name: 'Intermédiaire', label: '1 à 6 reps', val: 1, pctH: '30%', pctF: '12%' },
+          { name: 'Avancé', label: '12+ reps', val: 12, pctH: '15%', pctF: '2.5%' },
+          { name: 'Élite', label: '20+ reps', val: 20, pctH: '5%', pctF: '0.5%' }
+        ],
+        '30-49': [
+          { name: 'Débutant', label: '0 rep', val: 0, pctH: '65%', pctF: '92%' },
+          { name: 'Intermédiaire', label: '1 à 4 reps', val: 1, pctH: '25%', pctF: '7%' },
+          { name: 'Avancé', label: '10+ reps', val: 10, pctH: '10%', pctF: '1%' }
+        ]
+      }
+    },
+    {
+      id: 'muscleup', cat: 'cali', name: '2.3 Muscle-up à la Barre',
+      proto: 'Transition explosive traction -> dip, bras verrouillés en haut.',
+      meaning: 'Puissance de transition verticale et coordination neuromusculaire.',
+      unit: 'palier', isRatio: false, inverse: false, isTier: true,
+      note: 'Référentiel PDF fourni uniquement pour la tranche 18-29 ans.',
+      ages: {
+        '18-29': [
+          { name: 'Incapable (0)', label: '0 rep', val: 0, pctH: '85%', pctF: '99%' },
+          { name: '1 rep propre', label: '1 rep', val: 1, pctH: '10%', pctF: '0.8%' },
+          { name: 'Série 5+ reps', label: '5+ reps', val: 2, pctH: '4%', pctF: '0.1%' },
+          { name: 'Strict 3+ reps', label: '3+ strict', val: 3, pctH: '1%', pctF: '<0.05%' }
+        ]
+      }
+    },
+    {
+      id: 'handstand', cat: 'cali', name: '2.4 Handstand Libre',
+      proto: 'Équilibre vertical sans appui mural, alignement corps-mains.',
+      meaning: 'Proprioception vestibulaire, gainage inversé et stabilité poignets/épaules.',
+      unit: 'sec', isRatio: false, inverse: false,
+      note: 'Référentiel PDF fourni uniquement pour la tranche 18-29 ans.',
+      ages: {
+        '18-29': [
+          { name: 'Mur / <5s', label: '< 5s ou mur', val: 0, pctH: '60%', pctF: '80%' },
+          { name: 'Intermédiaire', label: '10-20s', val: 10, pctH: '25%', pctF: '15%' },
+          { name: 'Avancé', label: '30-60s', val: 30, pctH: '12%', pctF: '4.5%' },
+          { name: 'Élite', label: '60s+ déplac.', val: 60, pctH: '3%', pctF: '0.5%' }
+        ]
+      }
+    },
+    {
+      id: 'cmj', cat: 'explo', name: '3.1 Détente Verticale (CMJ)',
+      proto: 'Saut vertical maximal sans élan, Vertec ou tapis de contact.',
+      meaning: 'Fibres rapides (Type II) et efficacité du cycle étirement-détente.',
+      unit: 'cm', isRatio: false, inverse: false,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '< 35 cm', val: 0, pctH: '20%', pctF: '40%' },
+          { name: 'Intermédiaire', label: '45-55 cm', val: 45, pctH: '55%', pctF: '50%' },
+          { name: 'Avancé', label: '65-75 cm', val: 65, pctH: '20%', pctF: '9%' },
+          { name: 'Élite', label: '80 cm+', val: 80, pctH: '5%', pctF: '1%' }
+        ],
+        '30-49': [
+          { name: 'Débutant', label: '< 30 cm', val: 0, pctH: '35%', pctF: '55%' },
+          { name: 'Intermédiaire', label: '40-50 cm', val: 40, pctH: '50%', pctF: '40%' },
+          { name: 'Avancé', label: '60 cm+', val: 60, pctH: '15%', pctF: '5%' }
+        ]
+      }
+    },
+    {
+      id: 'broad', cat: 'explo', name: '3.2 Détente Horizontale',
+      proto: 'Saut sans élan, pieds joints, réception stabilisée.',
+      meaning: 'Projection horizontale du centre de masse.',
+      unit: 'm', isRatio: false, inverse: false,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '< 2.00 m', val: 0, pctH: '20%', pctF: '45%' },
+          { name: 'Intermédiaire', label: '2.30-2.50 m', val: 2.3, pctH: '55%', pctF: '45%' },
+          { name: 'Avancé', label: '2.70-2.85 m', val: 2.7, pctH: '20%', pctF: '9%' },
+          { name: 'Élite', label: '3.00 m+', val: 3.0, pctH: '5%', pctF: '1%' }
+        ]
+      }
+    },
+    {
+      id: 'sprint100', cat: 'explo', name: '3.3 Sprint 100m',
+      proto: 'Piste, départ arrêté ou accroupi, vitesse maximale.',
+      meaning: 'Puissance ATP-PCr et fréquence de foulée.',
+      unit: 'sec', isRatio: false, inverse: true,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '> 14.5s', val: 99, pctH: '25%', pctF: '45%' },
+          { name: 'Intermédiaire', label: '13.0-14.0s', val: 14.0, pctH: '50%', pctF: '45%' },
+          { name: 'Avancé', label: '11.8-12.5s', val: 12.5, pctH: '20%', pctF: '9%' },
+          { name: 'Élite', label: '< 11.2s', val: 11.2, pctH: '5%', pctF: '1%' }
+        ]
+      }
+    },
+    {
+      id: 'sprint400', cat: 'explo', name: '3.4 Sprint 400m',
+      proto: '1 tour de piste à effort maximal.',
+      meaning: 'Tolérance à l’acidose lactique.',
+      unit: 'sec', isRatio: false, inverse: true,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '> 1m20', val: 999, pctH: '25%', pctF: '45%' },
+          { name: 'Intermédiaire', label: '1m05-1m15', val: 75, pctH: '50%', pctF: '45%' },
+          { name: 'Avancé', label: '55s-1m02', val: 62, pctH: '20%', pctF: '9%' },
+          { name: 'Élite', label: '< 50s', val: 50, pctH: '5%', pctF: '1%' }
+        ]
+      }
+    },
+    {
+      id: 'run5k', cat: 'endur', name: '4.1 Test 5 km',
+      proto: 'Course continue sur 5 000 m (Running Level / Runsy).',
+      meaning: 'Reflet direct de la VO2 Max et du seuil ventilatoire.',
+      unit: 'min', isRatio: false, inverse: true,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '> 28m00', val: 99, pctH: '25%', pctF: '45%' },
+          { name: 'Intermédiaire', label: '23-27m', val: 27, pctH: '50%', pctF: '45%' },
+          { name: 'Avancé', label: '19-22m', val: 22, pctH: '20%', pctF: '9%' },
+          { name: 'Élite', label: '< 17m30', val: 17.5, pctH: '5%', pctF: '1%' }
+        ],
+        '30-49': [
+          { name: 'Débutant', label: '> 30m00', val: 99, pctH: '35%', pctF: '55%' },
+          { name: 'Intermédiaire', label: '25-29m', val: 29, pctH: '50%', pctF: '38%' },
+          { name: 'Avancé', label: '20-24m', val: 24, pctH: '15%', pctF: '7%' }
+        ]
+      }
+    },
+    {
+      id: 'run10k', cat: 'endur', name: '4.2 Test 10 km',
+      proto: 'Course continue sur 10 000 m (médiane publique : 57m52 H / 1h08m17 F).',
+      meaning: 'Seuil anaérobie et endurance aérobie prolongée.',
+      unit: 'min', isRatio: false, inverse: true,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '> 1h00', val: 999, pctH: '25%', pctF: '45%' },
+          { name: 'Intermédiaire', label: '48-55m', val: 55, pctH: '50%', pctF: '45%' },
+          { name: 'Avancé', label: '40-45m', val: 45, pctH: '20%', pctF: '9%' },
+          { name: 'Élite', label: '< 36m', val: 36, pctH: '5%', pctF: '1%' }
+        ]
+      }
+    },
+    {
+      id: 'semi', cat: 'endur', name: '4.3 Semi-Marathon (21.1 km)',
+      proto: 'Course sur route officielle (Running Level : 1h45m48 H / 2h02m58 F moy.).',
+      meaning: 'Résistance glycogénique et tolérance aux impacts répétés.',
+      unit: 'min', isRatio: false, inverse: true,
+      ages: {
+        '12-17': [
+          { name: 'Débutant', label: '> 2h38 H', val: 999, pctH: '30%', pctF: '50%' },
+          { name: 'Intermédiaire', label: '1h56 H / 2h17 F', val: 117, pctH: '50%', pctF: '40%' },
+          { name: 'Avancé', label: '1h42 H', val: 102, pctH: '15%', pctF: '8%' },
+          { name: 'Élite', label: '< 1h30 H', val: 90, pctH: '5%', pctF: '2%' }
+        ],
+        '18-29': [
+          { name: 'Débutant', label: '> 2h23 H', val: 999, pctH: '30%', pctF: '50%' },
+          { name: 'Intermédiaire', label: '1h45 H / 2h03 F', val: 106, pctH: '50%', pctF: '40%' },
+          { name: 'Avancé', label: '1h32 H / 1h48 F', val: 92, pctH: '18%', pctF: '9%' },
+          { name: 'Élite', label: '< 1h22 H / 1h36 F', val: 82, pctH: '2%', pctF: '1%' }
+        ],
+        '30-49': [
+          { name: 'Débutant', label: '> 2h29 H', val: 999, pctH: '30%', pctF: '50%' },
+          { name: 'Intermédiaire', label: '1h50 H', val: 110, pctH: '50%', pctF: '40%' },
+          { name: 'Avancé', label: '1h36 H', val: 96, pctH: '18%', pctF: '9%' },
+          { name: 'Élite', label: '< 1h25 H', val: 85, pctH: '2%', pctF: '1%' }
+        ],
+        '50-69': [
+          { name: 'Débutant', label: '> 2h42 H', val: 999, pctH: '35%', pctF: '55%' },
+          { name: 'Intermédiaire', label: '2h00 H', val: 120, pctH: '45%', pctF: '38%' },
+          { name: 'Avancé', label: '1h45 H', val: 105, pctH: '15%', pctF: '5%' },
+          { name: 'Élite', label: '< 1h33 H', val: 93, pctH: '5%', pctF: '2%' }
+        ],
+        '70-80': [
+          { name: 'Débutant', label: '> 3h18 H', val: 999, pctH: '40%', pctF: '60%' },
+          { name: 'Intermédiaire', label: '2h26 H', val: 146, pctH: '45%', pctF: '33%' },
+          { name: 'Avancé', label: '2h08 H', val: 128, pctH: '10%', pctF: '5%' },
+          { name: 'Élite', label: '< 1h54 H', val: 114, pctH: '5%', pctF: '2%' }
+        ]
+      }
+    },
+    {
+      id: 'swim400', cat: 'endur', name: '4.4 Natation 400m NL',
+      proto: 'Nage libre en bassin de 25m ou 50m.',
+      meaning: 'Coordination respiratoire sous contrainte.',
+      unit: 'min', isRatio: false, inverse: true,
+      ages: {
+        '18-29': [
+          { name: 'Débutant', label: '> 9m30', val: 99, pctH: '30%', pctF: '50%' },
+          { name: 'Intermédiaire', label: '7m30-8m30', val: 8.5, pctH: '50%', pctF: '40%' },
+          { name: 'Avancé', label: '6m00-7m00', val: 7.0, pctH: '18%', pctF: '9%' },
+          { name: 'Élite', label: '< 5m15', val: 5.25, pctH: '2%', pctF: '1%' }
+        ]
+      }
+    },
+    {
+      id: 'sitreach', cat: 'mobil', name: '5.1 Touche-orteils (Sit-and-Reach)',
+      proto: 'Flexion du tronc assis jambes tendues, amplitude max.',
+      meaning: 'Chaîne postérieure, fascias et amplitude articulaire.',
+      unit: 'palier', isRatio: false, inverse: false, isTier: true,
+      ages: {
+        '18-29': [
+          { name: 'Rigide / Bloqué', label: 'Tibias / genoux', val: 0, pctH: '35%', pctF: '35%' },
+          { name: 'Standard / Moyen', label: 'Pointes de pieds', val: 1, pctH: '45%', pctF: '45%' },
+          { name: 'Souple / Avancé', label: 'Paumes au sol', val: 2, pctH: '18%', pctF: '18%' },
+          { name: 'Expert / Gym', label: 'Dépasse pieds', val: 3, pctH: '2%', pctF: '2%' }
+        ]
+      }
+    },
+    {
+      id: 'deep_squat', cat: 'mobil', name: '5.2 Squat Profond Tenu (2 min)',
+      proto: 'Fesses sur mollets, talons ancrés, dos neutre pendant 2 min.',
+      meaning: 'Mobilité tri-articulaire (cheville, genou, hanche).',
+      unit: 'palier', isRatio: false, inverse: false, isTier: true,
+      ages: {
+        '18-29': [
+          { name: 'Déficit de Mobilité', label: '< 10s / compensation', val: 0, pctH: '40%', pctF: '40%' },
+          { name: 'Maîtrise Complète', label: '2 min propres', val: 1, pctH: '60%', pctF: '60%' }
+        ]
+      }
+    },
+    {
+      id: 'balance', cat: 'mobil', name: '5.3 Équilibre Unipodal (Yeux fermés)',
+      proto: 'Une jambe, mains sur hanches, yeux fermés.',
+      meaning: 'Intégration somatosensorielle, vestibulaire et contrôle neuromusculaire.',
+      unit: 'sec', isRatio: false, inverse: false,
+      note: 'Dans le PDF (page 5), les bornes intermédiaires sont partiellement tronquées ; repères utilisés : <5s / 10s / 30s+.',
+      ages: {
+        '18-29': [
+          { name: 'Déficit', label: '< 5s', val: 0, pctH: '20%', pctF: '20%' },
+          { name: 'Standard', label: '10-20s', val: 10, pctH: '55%', pctF: '55%' },
+          { name: 'Avancé', label: '30s+', val: 30, pctH: '25%', pctF: '25%' }
+        ]
+      }
+    }
+  ];
+
+  const TITLES = {
+    dashboard: 'Tableau de bord',
+    poly: 'Polyvalence physique',
+    encyclopedia: 'Encyclopédie (Archives annuelles)',
+    nutrition: 'Alimentation & Macros',
+    habits: 'Suivi & Séances'
+  };
+
+  const DEFAULT_PERFS = {
+    deadlift: 80, squat: 65, bench: 55,
+    pushup: 25, pullup: 6, muscleup: 0, handstand: 0,
+    cmj: 45, broad: 2.2, sprint100: 13.8, sprint400: 72,
+    run5k: 26, run10k: 54, semi: 118, swim400: 8.2,
+    sitreach: 1, deep_squat: 1, balance: 15
+  };
+
+  let saved = JSON.parse(localStorage.getItem('lifeos_state')) || {};
+  let state = {
+    activeYear: saved.activeYear || 2026,
+    encyclopedies: saved.encyclopedies || { 2026: BASE_EXERCISES },
+    profile: saved.profile || { height: 170, weight: 63, age: '18-29', sex: 'H', kcalTarget: 2860, pTarget: 150, cTarget: 380, fTarget: 80 },
+    perfs: { ...DEFAULT_PERFS, ...(saved.perfs || {}) },
+    meals: saved.meals || [],
+    habits: saved.habits || [
+      { id: 1, text: 'Boire 2.5L d\'eau', done: false },
+      { id: 2, text: 'Séance de sport / Mobilité', done: false },
+      { id: 3, text: 'Atteindre les kcal du jour', done: false }
+    ],
+    workouts: saved.workouts || []
+  };
+
+  let currentFilter = 'all';
+  let encyAgeSelection = {}; // tranche d'âge choisie par exercice dans l'encyclopédie
+  let radarChart = null;
+
+  function saveState() {
+    localStorage.setItem('lifeos_state', JSON.stringify(state));
+  }
+
+  function getCurrentExercises() {
+    return state.encyclopedies[state.activeYear] || BASE_EXERCISES;
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + tabId).classList.add('active');
+    document.getElementById('page-title').textContent = TITLES[tabId] || 'LifeOS';
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      const active = btn.dataset.tab === tabId;
+      btn.classList.toggle('text-emerald-400', active);
+      btn.classList.toggle('bg-emerald-500/15', active && window.innerWidth >= 768);
+      btn.classList.toggle('text-gray-400', !active);
+    });
+    if (tabId === 'dashboard') updateRadar();
+    if (tabId === 'encyclopedia') renderEncyclopediaYears();
+  }
+
+  function getLevelsForAge(ex, ageKey) {
+    const key = ageKey || state.profile.age;
+    return ex.ages[key] || ex.ages['18-29'] || Object.values(ex.ages)[0];
+  }
+
+  function getLevelInfo(ex, rawVal) {
+    const levels = getLevelsForAge(ex, state.profile.age);
+    const val = ex.isRatio ? rawVal / state.profile.weight : rawVal;
+    let idx = 0;
+    for (let i = 0; i < levels.length; i++) {
+      if (ex.inverse ? val <= levels[i].val : val >= levels[i].val) idx = i;
+    }
+    const curr = levels[idx];
+    const next = levels[idx + 1] || null;
+    const prev = levels[idx - 1] || null;
+    const eliteScore = Math.round(((idx + 1) / levels.length) * 100);
+    return { levels, idx, val, curr, next, prev, eliteScore };
+  }
+
+  function filterPoly(cat) {
+    currentFilter = cat;
+    document.querySelectorAll('.poly-filter-btn').forEach(b => {
+      const active = b.dataset.cat === cat;
+      b.className = active
+        ? 'poly-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500 text-black whitespace-nowrap'
+        : 'poly-filter-btn px-3.5 py-1.5 rounded-full text-xs font-medium bg-gray-800 text-gray-300 whitespace-nowrap';
+    });
+    renderPoly();
+  }
+
+  function updatePerf(id, newVal) {
+    state.perfs[id] = parseFloat(newVal) || 0;
+    saveState();
+    renderPoly();
+    updateRadar();
+  }
+
+  function renderPoly() {
+    const h = state.profile.height || 170;
+    document.getElementById('poly-profile-label').textContent = `${h} cm • ${state.profile.weight} kg • ${state.profile.age} ans • ${state.profile.sex}`;
+    const exercises = getCurrentExercises();
+    const filtered = exercises.filter(e => currentFilter === 'all' || e.cat === currentFilter);
+    document.getElementById('poly-count-label').textContent = `${filtered.length} exercice${filtered.length > 1 ? 's' : ''}`;
+
+    const container = document.getElementById('poly-cards-container');
+    container.innerHTML = '';
+
+    filtered.forEach(ex => {
+      const raw = state.perfs[ex.id] ?? 0;
+      const info = getLevelInfo(ex, raw);
+      const pct = state.profile.sex === 'H' ? info.curr.pctH : info.curr.pctF;
+      const ageUsed = ex.ages[state.profile.age] ? state.profile.age : '18-29';
+
+      let nextHtml = `<span class="text-emerald-400 font-semibold">Palier Élite atteint</span>`;
+      if (info.next) {
+        if (ex.isTier) {
+          nextHtml = `Palier suivant : <strong>${info.next.name}</strong>`;
+        } else {
+          const targetRaw = ex.isRatio ? (info.next.val * state.profile.weight).toFixed(1) : info.next.val;
+          const diff = ex.inverse ? (raw - targetRaw).toFixed(1) : (targetRaw - raw).toFixed(1);
+          nextHtml = `Palier suivant : <strong>${info.next.name}</strong> (${targetRaw} ${ex.unit}) • <span class="text-amber-400">${ex.inverse ? '-' : '+'}${Math.max(0, diff)} ${ex.unit}</span>`;
+        }
+      }
+
+      const inputControl = ex.isTier
+        ? `<select onchange="updatePerf('${ex.id}', this.value)" class="text-xs font-bold max-w-[155px]">
+            ${info.levels.map((lvl, i) => `<option value="${i}" ${Number(raw) === i ? 'selected' : ''}>${lvl.name}</option>`).join('')}
+           </select>`
+        : `<div class="flex items-center gap-1.5">
+            <input type="number" step="0.5" value="${raw}" onchange="updatePerf('${ex.id}', this.value)" class="w-20 text-right text-xs font-bold">
+            <span class="text-xs text-gray-400">${ex.unit}</span>
+           </div>`;
+
+      container.innerHTML += `
+        <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-4 space-y-2.5">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-white">${ex.name}</h3>
+              <p class="text-[11px] text-gray-400">${ex.proto}</p>
+              <p class="text-[11px] text-gray-400 mt-0.5">
+                Niveau : <span class="text-emerald-400 font-semibold">${info.curr.name}</span>
+                • <span class="text-gray-300">${pct} pop. (${ageUsed} ans)</span>
+              </p>
+            </div>
+            ${inputControl}
+          </div>
+          <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden">
+            <div class="bg-emerald-500 h-full rounded-full" style="width: ${info.eliteScore}%"></div>
+          </div>
+          <div class="flex flex-wrap justify-between items-center gap-1 text-[11px] text-gray-400">
+            <span>${info.prev ? 'Validé : ' + info.prev.name : 'Base'}</span>
+            <button onclick="openRef('${ex.id}')" class="text-emerald-400 hover:underline font-medium">Référentiel complet</button>
+          </div>
+          <div class="text-[11px] text-gray-400">${nextHtml}</div>
+        </div>
+      `;
+    });
+  }
+
+  function renderEncyclopediaYears() {
+    const years = Object.keys(state.encyclopedies).map(Number).sort((a, b) => b - a);
+    const select = document.getElementById('ency-year-select');
+    select.innerHTML = years.map(y => `<option value="${y}" ${y === Number(state.activeYear) ? 'selected' : ''}>Édition ${y}</option>`).join('');
+    renderEncyclopedia();
+  }
+
+  function setEncyAge(exId, ageKey) {
+    encyAgeSelection[exId] = ageKey;
+    renderEncyclopedia();
+  }
+
+  function renderEncyclopedia() {
+    const select = document.getElementById('ency-year-select');
+    const year = Number(select.value || state.activeYear || 2026);
+    const latestYear = Math.max(...Object.keys(state.encyclopedies).map(Number));
+    const badge = document.getElementById('ency-year-badge');
+    badge.textContent = year === latestYear ? 'Édition la plus récente' : 'Archive consultable';
+
+    const q = (document.getElementById('ency-search').value || '').toLowerCase().trim();
+    const list = (state.encyclopedies[year] || BASE_EXERCISES).filter(ex =>
+      !q || ex.name.toLowerCase().includes(q) || ex.proto.toLowerCase().includes(q) || ex.meaning.toLowerCase().includes(q)
+    );
+
+    const container = document.getElementById('ency-list');
+    container.innerHTML = list.map(ex => {
+      const availableAges = Object.keys(ex.ages);
+      const selectedAge = encyAgeSelection[ex.id] && ex.ages[encyAgeSelection[ex.id]]
+        ? encyAgeSelection[ex.id]
+        : (ex.ages[state.profile.age] ? state.profile.age : availableAges[0]);
+      const rows = ex.ages[selectedAge];
+
+      return `
+        <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap justify-between items-start gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-white">${ex.name}</h3>
+              <p class="text-xs text-gray-400 mt-0.5">${ex.proto}</p>
+              <p class="text-xs text-gray-300 mt-1">${ex.meaning}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select onchange="setEncyAge('${ex.id}', this.value)" class="text-xs font-semibold">
+                ${availableAges.map(a => `<option value="${a}" ${a === selectedAge ? 'selected' : ''}>${a} ans</option>`).join('')}
+              </select>
+              <span class="text-[11px] bg-gray-800 text-gray-300 px-2.5 py-1 rounded-full">${year}</span>
+            </div>
+          </div>
+          ${ex.note ? `<div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl p-2.5">${ex.note}</div>` : ''}
+          <div class="border border-gray-800 rounded-xl overflow-hidden">
+            <div class="bg-gray-900 px-3 py-1.5 text-[11px] font-semibold text-gray-300 flex justify-between">
+              <span>Tranche sélectionnée : ${selectedAge} ans</span>
+              <span class="text-gray-500">${availableAges.length} tranche${availableAges.length > 1 ? 's' : ''} dispo.</span>
+            </div>
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-900/50 text-gray-400">
+                <tr>
+                  <th class="px-3 py-1.5">Niveau</th>
+                  <th class="px-3 py-1.5">Repère</th>
+                  <th class="px-3 py-1.5">% H</th>
+                  <th class="px-3 py-1.5">% F</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-800/70">
+                ${rows.map(r => `
+                  <tr>
+                    <td class="px-3 py-1.5 font-medium text-white">${r.name}</td>
+                    <td class="px-3 py-1.5 text-gray-300">${r.label}</td>
+                    <td class="px-3 py-1.5 text-emerald-400">${r.pctH}</td>
+                    <td class="px-3 py-1.5 text-blue-400">${r.pctF}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }).join('') || `<div class="text-xs text-gray-400">Aucun exercice trouvé.</div>`;
+  }
+
+  function cloneNextYearEncyclopedia() {
+    const years = Object.keys(state.encyclopedies).map(Number);
+    const nextYear = Math.max(...years) + 1;
+    if (!confirm(`Créer l'archive ${nextYear} en copiant l'édition ${Math.max(...years)} (les années précédentes restent intactes) ?`)) return;
+    state.encyclopedies[nextYear] = JSON.parse(JSON.stringify(state.encyclopedies[Math.max(...years)]));
+    state.activeYear = nextYear;
+    saveState();
+    renderEncyclopediaYears();
+    renderPoly();
+  }
+
+  function openRef(id) {
+    const ex = getCurrentExercises().find(e => e.id === id);
+    if (!ex) return;
+    document.getElementById('ref-title').textContent = ex.name;
+    document.getElementById('ref-proto').textContent = ex.proto;
+    document.getElementById('ref-meaning').textContent = 'Signification : ' + ex.meaning;
+
+    const noteEl = document.getElementById('ref-note');
+    if (ex.note) {
+      noteEl.textContent = ex.note;
+      noteEl.classList.remove('hidden');
+    } else {
+      noteEl.classList.add('hidden');
+    }
+
+    const tablesEl = document.getElementById('ref-tables');
+    tablesEl.innerHTML = Object.entries(ex.ages).map(([ageKey, rows]) => `
+      <div class="border border-gray-800 rounded-xl overflow-hidden">
+        <div class="bg-gray-900 px-3 py-2 text-xs font-semibold text-gray-200">Tranche ${ageKey} ans</div>
+        <table class="w-full text-left text-xs">
+          <thead class="bg-gray-900/50 text-gray-400">
+            <tr>
+              <th class="px-3 py-1.5">Niveau</th>
+              <th class="px-3 py-1.5">Repère</th>
+              <th class="px-3 py-1.5">% H</th>
+              <th class="px-3 py-1.5">% F</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-800/70">
+            ${rows.map(r => `
+              <tr>
+                <td class="px-3 py-1.5 font-medium text-white">${r.name}</td>
+                <td class="px-3 py-1.5 text-gray-300">${r.label}</td>
+                <td class="px-3 py-1.5 text-emerald-400">${r.pctH}</td>
+                <td class="px-3 py-1.5 text-blue-400">${r.pctF}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `).join('');
+
+    document.getElementById('ref-modal').classList.replace('hidden', 'flex');
+  }
+
+  function closeRef() {
+    document.getElementById('ref-modal').classList.replace('flex', 'hidden');
+  }
+
+  function updateRadar() {
+    const exercises = getCurrentExercises();
+    const cats = ['force', 'cali', 'explo', 'endur', 'mobil'];
+    const labels = ['Force', 'Calisthenics', 'Explosivité', 'Endurance', 'Mobilité'];
+    const scores = cats.map(c => {
+      const list = exercises.filter(e => e.cat === c);
+      const sum = list.reduce((acc, e) => acc + getLevelInfo(e, state.perfs[e.id] ?? 0).eliteScore, 0);
+      return Math.round(sum / list.length);
+    });
+
+    const eliteAvg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    const maxS = Math.max(...scores);
+    const minS = Math.min(...scores);
+    const spread = maxS - minS;
+    const mean = scores.reduce((a, b) => a + b, 0) / scores.length;
+    const std = Math.sqrt(scores.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / scores.length);
+    const strictBalance = Math.max(0, Math.min(100, Math.round(100 - (std * 1.35 + spread * 0.45))));
+
+    document.getElementById('dash-eq-score').textContent = `Équilibre ${strictBalance}%`;
+    document.getElementById('dash-elite-score').textContent = `Vers Élite ${eliteAvg}%`;
+
+    document.getElementById('dash-pillars-summary').innerHTML = labels.map((lbl, i) => `
+      <div class="bg-gray-900/70 border border-gray-800 rounded-lg py-1.5 px-1">
+        <div class="text-gray-400 truncate">${lbl}</div>
+        <div class="text-emerald-400 font-bold">${scores[i]}%</div>
+      </div>
+    `).join('');
+
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    if (radarChart) radarChart.destroy();
+    radarChart = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Indice vers Élite (%)',
+          data: scores,
+          backgroundColor: 'rgba(16, 185, 129, 0.25)',
+          borderColor: '#10b981',
+          borderWidth: 2,
+          pointBackgroundColor: '#10b981'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          r: {
+            min: 0, max: 100,
+            ticks: { display: false },
+            grid: { color: 'rgba(255,255,255,0.08)' },
+            angleLines: { color: 'rgba(255,255,255,0.08)' },
+            pointLabels: { color: '#d1d5db', font: { size: 12 } }
+          }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  function addMeal() {
+    const name = document.getElementById('meal-name').value.trim();
+    const kcal = parseInt(document.getElementById('meal-kcal').value) || 0;
+    const p = parseInt(document.getElementById('meal-p').value) || 0;
+    const c = parseInt(document.getElementById('meal-c').value) || 0;
+    const f = parseInt(document.getElementById('meal-f').value) || 0;
+    if (!name) return;
+    state.meals.unshift({ id: Date.now(), name, kcal, p, c, f });
+    ['meal-name','meal-kcal','meal-p','meal-c','meal-f'].forEach(id => document.getElementById(id).value = '');
+    saveState();
+    renderNutrition();
+  }
+
+  function deleteMeal(id) {
+    state.meals = state.meals.filter(m => m.id !== id);
+    saveState();
+    renderNutrition();
+  }
+
+  function renderNutrition() {
+    let tk = 0, tp = 0, tc = 0, tf = 0;
+    const list = document.getElementById('meals-list');
+    list.innerHTML = '';
+    state.meals.forEach(m => {
+      tk += m.kcal; tp += m.p; tc += m.c; tf += m.f;
+      list.innerHTML += `
+        <div class="bg-gray-900/70 border border-gray-800 rounded-xl p-3 flex justify-between items-center text-xs">
+          <div>
+            <div class="font-semibold text-white text-sm">${m.name}</div>
+            <div class="text-gray-400 mt-0.5">${m.kcal} kcal • P:${m.p}g G:${m.c}g L:${m.f}g</div>
+          </div>
+          <button onclick="deleteMeal(${m.id})" class="text-gray-500 hover:text-rose-400 p-2"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `;
+    });
+
+    const target = state.profile.kcalTarget;
+    document.getElementById('nutri-total-kcal').textContent = `${tk} / ${target} kcal`;
+    document.getElementById('dash-kcal-status').textContent = `${tk} / ${target} kcal`;
+    document.getElementById('dash-kcal-bar').style.width = Math.min(100, (tk / target) * 100) + '%';
+    ['p','c','f'].forEach((k, i) => {
+      const val = [tp, tc, tf][i];
+      document.getElementById('nutri-' + k).textContent = val + 'g';
+      document.getElementById('dash-' + k).textContent = val + 'g';
+    });
+  }
+
+  function toggleHabit(id) {
+    const h = state.habits.find(x => x.id === id);
+    if (h) h.done = !h.done;
+    saveState();
+    renderHabits();
+  }
+
+  function addHabit() {
+    const input = document.getElementById('new-habit-input');
+    const text = input.value.trim();
+    if (!text) return;
+    state.habits.push({ id: Date.now(), text, done: false });
+    input.value = '';
+    saveState();
+    renderHabits();
+  }
+
+  function deleteHabit(id) {
+    state.habits = state.habits.filter(x => x.id !== id);
+    saveState();
+    renderHabits();
+  }
+
+  function addWorkout() {
+    const title = document.getElementById('workout-title').value.trim();
+    const notes = document.getElementById('workout-notes').value.trim();
+    if (!title) return;
+    state.workouts.unshift({ id: Date.now(), date: new Date().toLocaleDateString('fr-FR'), title, notes });
+    document.getElementById('workout-title').value = '';
+    document.getElementById('workout-notes').value = '';
+    saveState();
+    renderHabits();
+  }
+
+  function renderHabits() {
+    const dashList = document.getElementById('dash-habits-list');
+    const manageList = document.getElementById('habits-manage-list');
+    dashList.innerHTML = ''; manageList.innerHTML = '';
+    let doneCount = 0;
+
+    state.habits.forEach(h => {
+      if (h.done) doneCount++;
+      dashList.innerHTML += `
+        <div onclick="toggleHabit(${h.id})" class="flex items-center gap-3 p-3 rounded-xl bg-gray-900/70 border border-gray-800/80 cursor-pointer">
+          <div class="w-5 h-5 rounded-md border flex items-center justify-center ${h.done ? 'bg-emerald-500 border-emerald-500 text-black' : 'border-gray-600'}">
+            ${h.done ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+          </div>
+          <span class="text-sm ${h.done ? 'line-through text-gray-500' : 'text-gray-200'}">${h.text}</span>
+        </div>
+      `;
+      manageList.innerHTML += `
+        <div class="flex justify-between items-center text-sm bg-gray-900/70 p-3 rounded-xl border border-gray-800/80">
+          <span>${h.text}</span>
+          <button onclick="deleteHabit(${h.id})" class="text-gray-500 hover:text-rose-400"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `;
+    });
+    document.getElementById('dash-habits-count').textContent = `${doneCount}/${state.habits.length}`;
+
+    const wList = document.getElementById('workouts-list');
+    wList.innerHTML = '';
+    state.workouts.forEach(w => {
+      wList.innerHTML += `
+        <div class="bg-gray-900/70 p-3 rounded-xl border border-gray-800 text-xs">
+          <div class="flex justify-between font-semibold text-white"><span>${w.title}</span><span class="text-gray-400">${w.date}</span></div>
+          <div class="text-gray-400 mt-1">${w.notes}</div>
+        </div>
+      `;
+    });
+  }
+
+  function resetDay() {
+    if (!confirm('Réinitialiser les repas et cases cochées du jour ?')) return;
+    state.meals = [];
+    state.habits.forEach(h => h.done = false);
+    saveState();
+    renderNutrition();
+    renderHabits();
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lifeos-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importData(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(reader.result);
+        state = {
+          ...state,
+          ...imported,
+          profile: { height: 170, weight: 63, age: '18-29', sex: 'H', kcalTarget: 2860, ...(imported.profile || {}) },
+          encyclopedies: { 2026: BASE_EXERCISES, ...(imported.encyclopedies || {}) },
+          perfs: { ...DEFAULT_PERFS, ...(imported.perfs || {}) }
+        };
+        saveState();
+        closeSettings();
+        renderPoly(); renderEncyclopediaYears(); renderNutrition(); renderHabits(); updateRadar();
+      } catch { alert('Fichier JSON invalide.'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function openSettings() {
+    document.getElementById('set-height').value = state.profile.height || 170;
+    document.getElementById('set-weight').value = state.profile.weight;
+    document.getElementById('set-age').value = state.profile.age;
+    document.getElementById('set-sex').value = state.profile.sex;
+    document.getElementById('set-kcal').value = state.profile.kcalTarget;
+    document.getElementById('settings-modal').classList.replace('hidden', 'flex');
+  }
+
+  function closeSettings() {
+    document.getElementById('settings-modal').classList.replace('flex', 'hidden');
+  }
+
+  function saveSettings() {
+    state.profile.height = parseFloat(document.getElementById('set-height').value) || 170;
+    state.profile.weight = parseFloat(document.getElementById('set-weight').value) || 63;
+    state.profile.age = document.getElementById('set-age').value;
+    state.profile.sex = document.getElementById('set-sex').value;
+    state.profile.kcalTarget = parseInt(document.getElementById('set-kcal').value) || 2860;
+    saveState();
+    closeSettings();
+    renderPoly(); renderNutrition(); updateRadar();
+  }
+
+  const dateStr = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  document.getElementById('header-date').textContent = dateStr;
+  document.getElementById('sidebar-date').textContent = dateStr;
+  renderPoly(); renderEncyclopediaYears(); renderNutrition(); renderHabits(); updateRadar();
+    if ('serviceWorker' in navigator) {
+     window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+     });
+    }
+</script>
+</body>
+</html>
