@@ -1309,5 +1309,261 @@
      });
     }
 </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://buzpmlfrrynfodupoqjj.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_vhDxzhQNPovZ0ieaVDI9_g_AqxXXOqv";
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  // Inscription (pseudo + e-mail + mot de passe)
+  async function lifeosSignUp(email, password, username) {
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) return { error: error.message };
+
+    if (data.user) {
+      const { error: pErr } = await sb
+        .from("profiles")
+        .insert({ id: data.user.id, username });
+      if (pErr) return { error: pErr.message };
+
+      // Initialise avec les données locales existantes pour ne rien perdre
+      const localData = JSON.parse(localStorage.getItem("lifeos_state") || "{}");
+      await sb
+        .from("user_state")
+        .insert({ user_id: data.user.id, payload: localData });
+    }
+    return { data };
+  }
+
+  // Connexion
+  async function lifeosSignIn(email, password) {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return { error: error.message };
+    await lifeosPullState();
+    return { data };
+  }
+
+  // Déconnexion
+  async function lifeosSignOut() {
+    await sb.auth.signOut();
+  }
+
+  // Récupérer les données cloud -> localStorage
+  async function lifeosPullState() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return null;
+
+    const { data, error } = await sb
+      .from("user_state")
+      .select("payload")
+      .eq("user_id", user.id)
+      .single();
+
+    if (!error && data?.payload) {
+      localStorage.setItem("lifeos_state", JSON.stringify(data.payload));
+      return data.payload;
+    }
+    return null;
+  }
+
+  // Sauvegarder les données locales -> cloud
+  async function lifeosPushState(stateObj) {
+    localStorage.setItem("lifeos_state", JSON.stringify(stateObj));
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return; // Hors ligne ou non connecté : reste en localStorage
+
+    await sb
+      .from("user_state")
+      .upsert({
+        user_id: user.id,
+        payload: stateObj,
+        updated_at: new Date().toISOString()
+      });
+  }
+</script>
+  <!-- Bouton flottant Compte (en bas à gauche ou à déplacer dans ta barre de nav) -->
+<button id="lifeos-auth-btn" onclick="openAuthModal()" style="
+  position:fixed; bottom:18px; right:18px; z-index:999;
+  background:#111827; color:#fff; border:1px solid #374151;
+  padding:10px 16px; border-radius:999px; font-weight:600; cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,0.35);
+">
+  Compte
+</button>
+
+<!-- Modale Connexion / Inscription -->
+<div id="lifeos-auth-modal" style="
+  display:none; position:fixed; inset:0; z-index:1000;
+  background:rgba(0,0,0,0.7); align-items:center; justify-content:center; padding:16px;
+">
+  <div style="
+    background:#111827; color:#f3f4f6; border:1px solid #374151;
+    border-radius:16px; width:100%; max-width:380px; padding:24px;
+    font-family:system-ui,sans-serif;
+  ">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 id="auth-title" style="margin:0; font-size:1.2rem;">Connexion LifeOS</h3>
+      <button onclick="closeAuthModal()" style="background:none; border:none; color:#9ca3af; font-size:1.4rem; cursor:pointer;">&times;</button>
+    </div>
+
+    <div id="auth-user-panel" style="display:none;">
+      <p style="margin:0 0 12px; color:#9ca3af;">Connecté en tant que <strong id="auth-user-email" style="color:#fff;"></strong></p>
+      <button onclick="lifeosPushAll()" style="width:100%; padding:10px; border-radius:8px; border:none; background:#10b981; color:#fff; font-weight:600; cursor:pointer; margin-bottom:8px;">
+        Synchroniser maintenant
+      </button>
+      <button onclick="handleSignOut()" style="width:100%; padding:10px; border-radius:8px; border:1px solid #4b5563; background:transparent; color:#f3f4f6; font-weight:600; cursor:pointer;">
+        Se déconnecter
+      </button>
+    </div>
+
+    <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+      <div id="auth-username-wrap" style="display:none; margin-bottom:12px;">
+        <label style="display:block; font-size:0.85rem; margin-bottom:4px; color:#9ca3af;">Pseudo</label>
+        <input id="auth-username" type="text" placeholder="ex. Brice" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #374151; background:#1f2937; color:#fff;">
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:0.85rem; margin-bottom:4px; color:#9ca3af;">E-mail</label>
+        <input id="auth-email" type="email" required placeholder="toi@exemple.com" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #374151; background:#1f2937; color:#fff;">
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block; font-size:0.85rem; margin-bottom:4px; color:#9ca3af;">Mot de passe</label>
+        <input id="auth-password" type="password" required minlength="6" placeholder="••••••••" style="width:100%; box-sizing:border-box; padding:10px; border-radius:8px; border:1px solid #374151; background:#1f2937; color:#fff;">
+      </div>
+
+      <p id="auth-msg" style="font-size:0.85rem; margin:0 0 12px; color:#f87171;"></p>
+
+      <button id="auth-submit-btn" type="submit" style="width:100%; padding:10px; border-radius:8px; border:none; background:#3b82f6; color:#fff; font-weight:600; cursor:pointer;">
+        Se connecter
+      </button>
+    </form>
+
+    <p id="auth-toggle-wrap" style="text-align:center; font-size:0.85rem; color:#9ca3af; margin:14px 0 0;">
+      Pas de compte ? <a href="#" onclick="toggleAuthMode(event)" style="color:#60a5fa;">Créer un compte</a>
+    </p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://buzpmlfrrynfodupoqjj.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_vhDxzhQNPovZ0ieaVDI9_g_AqxXXOqv";
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let isSignUpMode = false;
+
+  // Capture TOUT le localStorage de l'appli (compatible sans connaître tes clés exactes)
+  function snapshotLocalStorage() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && !k.startsWith("sb-")) data[k] = localStorage.getItem(k);
+    }
+    return data;
+  }
+
+  function restoreLocalStorage(snapshot) {
+    if (!snapshot || typeof snapshot !== "object") return;
+    Object.entries(snapshot).forEach(([k, v]) => {
+      if (!k.startsWith("sb-") && typeof v === "string") localStorage.setItem(k, v);
+    });
+  }
+
+  function openAuthModal() {
+    document.getElementById("lifeos-auth-modal").style.display = "flex";
+    refreshAuthUI();
+  }
+  function closeAuthModal() {
+    document.getElementById("lifeos-auth-modal").style.display = "none";
+  }
+
+  function toggleAuthMode(e) {
+    e.preventDefault();
+    isSignUpMode = !isSignUpMode;
+    document.getElementById("auth-title").textContent = isSignUpMode ? "Créer un compte" : "Connexion LifeOS";
+    document.getElementById("auth-username-wrap").style.display = isSignUpMode ? "block" : "none";
+    document.getElementById("auth-submit-btn").textContent = isSignUpMode ? "S'inscrire" : "Se connecter";
+    document.getElementById("auth-toggle-wrap").innerHTML = isSignUpMode
+      ? 'Déjà un compte ? <a href="#" onclick="toggleAuthMode(event)" style="color:#60a5fa;">Se connecter</a>'
+      : 'Pas de compte ? <a href="#" onclick="toggleAuthMode(event)" style="color:#60a5fa;">Créer un compte</a>';
+    document.getElementById("auth-msg").textContent = "";
+  }
+
+  async function refreshAuthUI() {
+    const { data: { user } } = await sb.auth.getUser();
+    const form = document.getElementById("auth-form");
+    const panel = document.getElementById("auth-user-panel");
+    const toggleWrap = document.getElementById("auth-toggle-wrap");
+    const btn = document.getElementById("lifeos-auth-btn");
+
+    if (user) {
+      form.style.display = "none";
+      toggleWrap.style.display = "none";
+      panel.style.display = "block";
+      document.getElementById("auth-user-email").textContent = user.email;
+      btn.textContent = "Compte (Connecté)";
+    } else {
+      form.style.display = "block";
+      toggleWrap.style.display = "block";
+      panel.style.display = "none";
+      btn.textContent = "Compte";
+    }
+  }
+
+  async function lifeosPushAll() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+    await sb.from("user_state").upsert({
+      user_id: user.id,
+      payload: snapshotLocalStorage(),
+      updated_at: new Date().toISOString()
+    });
+    const msg = document.getElementById("auth-msg");
+    if (msg) { msg.style.color = "#34d399"; msg.textContent = "Données synchronisées."; }
+  }
+
+  async function lifeosPullAll() {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+    const { data, error } = await sb.from("user_state").select("payload").eq("user_id", user.id).single();
+    if (!error && data?.payload) {
+      restoreLocalStorage(data.payload);
+      location.reload();
+    }
+  }
+
+  async function handleAuthSubmit(e) {
+    e.preventDefault();
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value;
+    const username = document.getElementById("auth-username").value.trim();
+    const msg = document.getElementById("auth-msg");
+    msg.style.color = "#f87171";
+    msg.textContent = "";
+
+    if (isSignUpMode) {
+      if (!username) { msg.textContent = "Choisis un pseudo."; return; }
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) { msg.textContent = error.message; return; }
+      if (data.user) {
+        await sb.from("profiles").insert({ id: data.user.id, username });
+        await sb.from("user_state").insert({ user_id: data.user.id, payload: snapshotLocalStorage() });
+      }
+      msg.style.color = "#34d399";
+      msg.textContent = "Compte créé ! Vérifie tes e-mails si la confirmation est active.";
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) { msg.textContent = error.message; return; }
+      await lifeosPullAll();
+    }
+    refreshAuthUI();
+  }
+
+  async function handleSignOut() {
+    await sb.auth.signOut();
+    refreshAuthUI();
+  }
+
+  window.addEventListener("DOMContentLoaded", refreshAuthUI);
+</script>
 </body>
 </html>
