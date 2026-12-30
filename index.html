@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr" class="dark"> 
+<html lang="fr" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LifeOS — Hygiène de Vie & Polyvalence</title>
+  <title>LifeOS — Hygiène de Vie, Polyvalence & Programmation</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -30,7 +30,7 @@
     .tab-content { display: none; animation: fadeIn 0.18s ease-out; }
     .tab-content.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    input[type="number"], input[type="text"], select, textarea {
+    input[type="number"], input[type="text"], input[type="email"], input[type="password"], select, textarea {
       background-color: #232730;
       border: 1px solid #323846;
       color: white;
@@ -76,13 +76,13 @@
             <i class="fa-solid fa-utensils w-5"></i> Nutrition
           </button>
           <button onclick="switchTab('habits')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-gray-400 hover:bg-gray-800/60 hover:text-white" data-tab="habits">
-            <i class="fa-solid fa-check-double w-5"></i> Suivi & Séances
+            <i class="fa-solid fa-dumbbell w-5"></i> Suivi &amp; Séances
           </button>
         </nav>
       </div>
 
       <button onclick="openSettings()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium bg-gray-800/70 hover:bg-gray-800 text-gray-200">
-        <i class="fa-solid fa-sliders w-5"></i> Profil & Sauvegarde
+        <i class="fa-solid fa-sliders w-5"></i> Profil &amp; Sauvegarde
       </button>
     </aside>
 
@@ -309,8 +309,133 @@
             </div>
           </section>
 
-          <!-- TAB 5: HABITS & WORKOUTS -->
-          <section id="tab-habits" class="tab-content space-y-4">
+          <!-- TAB 5: SUIVI & SÉANCES (PROGRAMMATEUR ADAPTATIF COMPLET) -->
+          <section id="tab-habits" class="tab-content space-y-5">
+
+            <!-- Programmateur de séance intelligent -->
+            <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-5">
+              <div class="flex flex-wrap justify-between items-start gap-3">
+                <div>
+                  <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i>
+                    Programmateur de Séance Adaptatif
+                  </h2>
+                  <p class="text-xs text-gray-400 mt-0.5">
+                    Conçu pour <strong>Homme &amp; Femme, tout âge (12 à 80 ans)</strong>. S'adapte à ton matériel, ton niveau réel et ton feedback après chaque séance.
+                  </p>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                  <button onclick="switchProgMode('home')" id="mode-btn-home" class="px-3 py-1.5 rounded-xl font-semibold bg-emerald-500 text-black">
+                    <i class="fa-solid fa-house mr-1"></i> Maison / Street
+                  </button>
+                  <button onclick="switchProgMode('gym')" id="mode-btn-gym" class="px-3 py-1.5 rounded-xl font-semibold bg-gray-800 text-gray-300">
+                    <i class="fa-solid fa-dumbbell mr-1"></i> Salle
+                  </button>
+                </div>
+              </div>
+
+              <!-- Inventaire matériel -->
+              <div class="bg-gray-900/70 border border-gray-800 rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <span class="text-xs font-semibold text-gray-200 uppercase tracking-wider">1. Matériel à disposition</span>
+                  <div class="flex items-center gap-2 text-xs">
+                    <label class="text-gray-400">Lest max (gilet/sac) :</label>
+                    <input type="number" id="eq-vest-kg" min="0" max="60" step="1" onchange="updateEquipment()" class="w-16 text-xs text-center py-1">
+                    <span class="text-gray-400">kg</span>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-xs" id="equipment-grid"></div>
+              </div>
+
+              <!-- Capacités réelles (auto-renseignées ou modifiables) -->
+              <div class="bg-gray-900/70 border border-gray-800 rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <span class="text-xs font-semibold text-gray-200 uppercase tracking-wider">2. Ce que tu es capable de faire aujourd'hui</span>
+                  <span class="text-[11px] text-emerald-400" id="prog-profile-hint">Profil : H • 19 ans • 63 kg</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                  <div>
+                    <label class="text-gray-400 block mb-1">Tractions strictes</label>
+                    <input type="number" id="cap-pullup" min="0" max="60" onchange="updateCapabilities()" class="w-full">
+                  </div>
+                  <div>
+                    <label class="text-gray-400 block mb-1">Pompes strictes</label>
+                    <input type="number" id="cap-pushup" min="0" max="200" onchange="updateCapabilities()" class="w-full">
+                  </div>
+                  <div>
+                    <label class="text-gray-400 block mb-1">Dips stricts</label>
+                    <input type="number" id="cap-dips" min="0" max="100" onchange="updateCapabilities()" class="w-full">
+                  </div>
+                  <div>
+                    <label class="text-gray-400 block mb-1">Temps sur 5 km (min)</label>
+                    <input type="number" id="cap-5k" min="14" max="60" step="0.5" onchange="updateCapabilities()" class="w-full">
+                  </div>
+                </div>
+                <p class="text-[11px] text-gray-400">
+                  Le moteur ajuste automatiquement les variantes (ex. tractions négatives / élastique si 0 traction, pompes inclinées si peu de pompes, séries lestées si tu maîtrises déjà le poids de corps) et adoucit la charge articulaire au-delà de 50 ans.
+                </p>
+              </div>
+
+              <!-- Sélecteur des 7 jours -->
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-gray-200 uppercase tracking-wider">3. Choisis le jour de la semaine</span>
+                <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="week-day-tabs"></div>
+              </div>
+
+              <!-- Plan généré du jour -->
+              <div class="bg-[#12141a] border border-gray-800 rounded-2xl p-4 space-y-4">
+                <div class="flex flex-wrap justify-between items-start gap-2">
+                  <div>
+                    <h3 id="day-plan-title" class="text-base font-bold text-emerald-400">Lundi — Tirage Force</h3>
+                    <p id="day-plan-meta" class="text-xs text-gray-400 mt-0.5"></p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button onclick="resetTodayProgression()" class="px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-[11px] text-gray-300" title="Réinitialiser les coches">
+                      <i class="fa-solid fa-rotate-left mr-1"></i> Décocher
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Liste des exercices -->
+                <div id="day-plan-exercises" class="space-y-2.5"></div>
+
+                <!-- Chrono de repos intégré -->
+                <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-stopwatch text-emerald-400"></i>
+                    <span class="text-gray-300">Chrono repos :</span>
+                    <strong id="rest-timer-display" class="text-base text-white font-mono">01:30</strong>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="startRestTimer(60)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700">1:00</button>
+                    <button onclick="startRestTimer(90)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700">1:30</button>
+                    <button onclick="startRestTimer(150)" class="px-2.5 py-1 rounded-lg bg-gray-800 hover:bg-gray-700">2:30</button>
+                    <button onclick="stopRestTimer()" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30">Stop</button>
+                  </div>
+                </div>
+
+                <!-- Feedback intelligent & double progression -->
+                <div id="session-feedback-box" class="bg-emerald-500/5 border border-emerald-500/25 rounded-xl p-3.5 space-y-2.5">
+                  <div class="text-xs font-semibold text-emerald-300">
+                    <i class="fa-solid fa-brain mr-1"></i> Valider la séance &amp; laisser LifeOS réfléchir pour la prochaine fois :
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                    <button onclick="completeGuidedSession('easy')" class="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-semibold">
+                      Facile (monter rep / lest)
+                    </button>
+                    <button onclick="completeGuidedSession('good')" class="py-2 px-3 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300 font-semibold">
+                      Bien / Solide (valider)
+                    </button>
+                    <button onclick="completeGuidedSession('hard')" class="py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold">
+                      Dur / Échec (ajuster bas)
+                    </button>
+                  </div>
+                  <p id="prog-last-decision" class="text-[11px] text-gray-400"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Habitudes & Historique -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-3">
                 <h2 class="text-sm font-semibold">Habitudes quotidiennes</h2>
@@ -322,13 +447,15 @@
               </div>
 
               <div class="bg-[#181b21] border border-gray-800 rounded-2xl p-5 space-y-3">
-                <h2 class="text-sm font-semibold">Logger une séance de sport</h2>
-                <input type="text" id="workout-title" placeholder="Ex: Push / Tractions / 5K" class="w-full text-sm">
-                <textarea id="workout-notes" rows="2" placeholder="Détails (ex: Squat 3x5 @ 80kg, PR!)" class="w-full text-sm"></textarea>
-                <button onclick="addWorkout()" class="w-full bg-gray-800 hover:bg-gray-700 text-white font-semibold py-2.5 rounded-xl text-sm border border-gray-700">
-                  Enregistrer la séance
-                </button>
-                <div id="workouts-list" class="space-y-2 pt-2"></div>
+                <h2 class="text-sm font-semibold">Journal des séances réalisées</h2>
+                <div class="space-y-2">
+                  <input type="text" id="workout-title" placeholder="Ajout libre : ex. Push / 5K" class="w-full text-sm">
+                  <textarea id="workout-notes" rows="2" placeholder="Détails (ex: Tractions 5x4 @ +10kg, PR!)" class="w-full text-sm"></textarea>
+                  <button onclick="addWorkout()" class="w-full bg-gray-800 hover:bg-gray-700 text-white font-semibold py-2 rounded-xl text-xs border border-gray-700">
+                    Enregistrer manuellement
+                  </button>
+                </div>
+                <div id="workouts-list" class="space-y-2 pt-2 max-h-64 overflow-y-auto"></div>
               </div>
             </div>
           </section>
@@ -339,11 +466,11 @@
       <!-- Footer Sources -->
       <footer class="border-t border-gray-800/80 bg-[#0d0f13] px-4 md:px-8 py-4 text-[11px] text-gray-400">
         <div class="max-w-6xl mx-auto space-y-1">
-          <div class="font-semibold text-gray-300">Sources & référentiels statistiques (édition 2026) :</div>
+          <div class="font-semibold text-gray-300">Sources &amp; référentiels statistiques (édition 2026) :</div>
           <p>
             Référentiel interne <em>Encyclopédie Analytique de Polyvalence Physique</em> •
-            Force (1RM & déclin lié à l'âge ~5 %/5 ans après 41 ans) : <strong>Strength Level</strong> (27,8 M utilisateurs, 195 M séries, 2026), <strong>Symmetric Strength</strong> & <strong>ExRx.net</strong> •
-            Pompes : <strong>ACSM / CPAFLA</strong> (20–69 ans) & <strong>FitnessGram</strong> (10–18 ans) •
+            Force (1RM &amp; déclin lié à l'âge ~5 %/5 ans après 41 ans) : <strong>Strength Level</strong> (27,8 M utilisateurs, 195 M séries, 2026), <strong>Symmetric Strength</strong> &amp; <strong>ExRx.net</strong> •
+            Pompes : <strong>ACSM / CPAFLA</strong> (20–69 ans) &amp; <strong>FitnessGram</strong> (10–18 ans) •
             Course à pied (5K / 10K / Semi-Marathon) : <strong>Running Level</strong> (3,48 M courses), <strong>Runsy / RunRepeat</strong> (35 M–107,9 M résultats).
           </p>
         </div>
@@ -371,7 +498,7 @@
   <div id="settings-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-[#181b21] border border-gray-800 rounded-2xl w-full max-w-md p-5 space-y-4">
       <div class="flex justify-between items-center">
-        <h2 class="font-bold text-base">Profil & Sauvegarde PC ↔ Mobile</h2>
+        <h2 class="font-bold text-base">Profil &amp; Sauvegarde PC ↔ Mobile</h2>
         <button onclick="closeSettings()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="space-y-3 text-sm">
@@ -447,8 +574,8 @@
       <span class="text-[9px] font-medium">Nutri</span>
     </button>
     <button onclick="switchTab('habits')" class="nav-btn text-gray-400 flex flex-col items-center gap-0.5 w-1/5" data-tab="habits">
-      <i class="fa-solid fa-check-double text-base"></i>
-      <span class="text-[9px] font-medium">Suivi</span>
+      <i class="fa-solid fa-dumbbell text-base"></i>
+      <span class="text-[9px] font-medium">Séances</span>
     </button>
   </nav>
 
@@ -600,7 +727,7 @@
       proto: 'Transition explosive traction -> dip, bras verrouillés en haut.',
       meaning: 'Puissance de transition verticale et coordination neuromusculaire.',
       unit: 'palier', isRatio: false, inverse: false, isTier: true,
-      note: 'Référentiel PDF fourni uniquement pour la tranche 18-29 ans.',
+      note: 'Référentiel fourni uniquement pour la tranche 18-29 ans.',
       ages: {
         '18-29': [
           { name: 'Incapable (0)', label: '0 rep', val: 0, pctH: '85%', pctF: '99%' },
@@ -615,7 +742,7 @@
       proto: 'Équilibre vertical sans appui mural, alignement corps-mains.',
       meaning: 'Proprioception vestibulaire, gainage inversé et stabilité poignets/épaules.',
       unit: 'sec', isRatio: false, inverse: false,
-      note: 'Référentiel PDF fourni uniquement pour la tranche 18-29 ans.',
+      note: 'Référentiel fourni uniquement pour la tranche 18-29 ans.',
       ages: {
         '18-29': [
           { name: 'Mur / <5s', label: '< 5s ou mur', val: 0, pctH: '60%', pctF: '80%' },
@@ -802,7 +929,7 @@
       proto: 'Une jambe, mains sur hanches, yeux fermés.',
       meaning: 'Intégration somatosensorielle, vestibulaire et contrôle neuromusculaire.',
       unit: 'sec', isRatio: false, inverse: false,
-      note: 'Dans le PDF (page 5), les bornes intermédiaires sont partiellement tronquées ; repères utilisés : <5s / 10s / 30s+.',
+      note: 'Repères utilisés : <5s / 10s / 30s+.',
       ages: {
         '18-29': [
           { name: 'Déficit', label: '< 5s', val: 0, pctH: '20%', pctF: '20%' },
@@ -811,6 +938,27 @@
         ]
       }
     }
+  ];
+
+  const EQUIPMENT_DEFS = [
+    { id: 'pullupBar', label: 'Barre de traction', icon: 'fa-grip-lines' },
+    { id: 'parallettes', label: 'Parallèles au sol / Dips', icon: 'fa-bars' },
+    { id: 'vest', label: 'Gilet lesté / Sac', icon: 'fa-vest' },
+    { id: 'band', label: 'Élastiques', icon: 'fa-circle-notch' },
+    { id: 'dumbbells', label: 'Haltères', icon: 'fa-dumbbell' },
+    { id: 'barbell', label: 'Barre longue + Rack', icon: 'fa-weight-hanging' },
+    { id: 'bench', label: 'Banc de musculation', icon: 'fa-bed' },
+    { id: 'track', label: 'Extérieur / Piste', icon: 'fa-person-running' }
+  ];
+
+  const WEEK_DAYS = [
+    { key: 'lun', short: 'Lun', full: 'Lundi', theme: 'Tirage Force' },
+    { key: 'mar', short: 'Mar', full: 'Mardi', theme: 'Jambes & Explosivité' },
+    { key: 'mer', short: 'Mer', full: 'Mercredi', theme: 'Technique & Mobilité' },
+    { key: 'jeu', short: 'Jeu', full: 'Jeudi', theme: 'Poussée Force' },
+    { key: 'ven', short: 'Ven', full: 'Vendredi', theme: 'Repos' },
+    { key: 'sam', short: 'Sam', full: 'Samedi', theme: 'Vitesse' },
+    { key: 'dim', short: 'Dim', full: 'Dimanche', theme: 'Endurance' }
   ];
 
   const TITLES = {
@@ -827,6 +975,31 @@
     cmj: 45, broad: 2.2, sprint100: 13.8, sprint400: 72,
     run5k: 26, run10k: 54, semi: 118, swim400: 8.2,
     sitreach: 1, deep_squat: 1, balance: 15
+  };
+
+  const DEFAULT_PROGRAM = {
+    mode: 'home',
+    vestKg: 10,
+    equipment: {
+      pullupBar: true,
+      parallettes: true,
+      vest: true,
+      band: false,
+      dumbbells: false,
+      barbell: false,
+      bench: false,
+      track: true
+    },
+    capabilities: {
+      pullup: 6,
+      pushup: 25,
+      dips: 10,
+      run5k: 26
+    },
+    // Multiplicateur de double progression par exercice (rep bonus / kg bonus)
+    progression: {},
+    checkedToday: {},
+    lastDecision: ''
   };
 
   let saved = JSON.parse(localStorage.getItem('lifeos_state')) || {};
@@ -847,13 +1020,28 @@
       { id: 2, text: 'Séance de sport / Mobilité', done: false },
       { id: 3, text: 'Atteindre les kcal du jour', done: false }
     ],
-    workouts: saved.workouts || []
+    workouts: saved.workouts || [],
+    program: {
+      ...DEFAULT_PROGRAM,
+      ...(saved.program || {}),
+      equipment: { ...DEFAULT_PROGRAM.equipment, ...((saved.program && saved.program.equipment) || {}) },
+      capabilities: { ...DEFAULT_PROGRAM.capabilities, ...((saved.program && saved.program.capabilities) || {}) },
+      progression: (saved.program && saved.program.progression) || {},
+      checkedToday: (saved.program && saved.program.checkedToday) || {}
+    }
   };
 
   let currentFilter = 'all';
   let encyAgeSelection = {};
   let radarChart = null;
   let syncTimer = null;
+  let activeDayKey = (() => {
+    const jsDay = new Date().getDay(); // 0=dim, 1=lun...
+    const map = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+    return map[jsDay] || 'lun';
+  })();
+  let restTimerInterval = null;
+  let restSecondsLeft = 90;
 
   function saveState() {
     localStorage.setItem('lifeos_state', JSON.stringify(state));
@@ -881,6 +1069,7 @@
     if (tabId === 'dashboard') updateRadar();
     if (tabId === 'encyclopedia') renderEncyclopediaYears();
     if (tabId === 'nutrition') renderNutritionCalc();
+    if (tabId === 'habits') renderProgrammer();
   }
 
   function getLevelsForAge(ex, ageKey) {
@@ -914,7 +1103,11 @@
   }
 
   function updatePerf(id, newVal) {
-    state.perfs[id] = parseFloat(newVal) || 0;
+    const num = parseFloat(newVal) || 0;
+    state.perfs[id] = num;
+    if (id === 'pullup') state.program.capabilities.pullup = num;
+    if (id === 'pushup') state.program.capabilities.pushup = num;
+    if (id === 'run5k') state.program.capabilities.run5k = num;
     saveState();
     renderPoly();
     updateRadar();
@@ -1181,6 +1374,7 @@
     });
   }
 
+  // ===== NUTRITION (Mifflin-St Jeor + Auto/Manuel) =====
   function computeNutritionMetrics(p = state.profile) {
     const height = Number(p.height) || 170;
     const weight = Number(p.weight) || 63;
@@ -1247,6 +1441,7 @@
     renderPoly();
     renderNutrition();
     renderNutritionCalc();
+    renderProgrammer();
   }
 
   function renderNutritionCalc() {
@@ -1360,6 +1555,369 @@
     });
   }
 
+  // ===== PROGRAMMATEUR DE SÉANCES ADAPTATIF (H/F, TOUT ÂGE, MATOS, DOUBLE PROGRESSION) =====
+  function switchProgMode(mode) {
+    state.program.mode = mode;
+    saveState();
+    renderProgrammer();
+  }
+
+  function updateEquipment() {
+    state.program.vestKg = Math.max(0, Number(document.getElementById('eq-vest-kg').value) || 0);
+    EQUIPMENT_DEFS.forEach(eq => {
+      const cb = document.getElementById('eq-cb-' + eq.id);
+      if (cb) state.program.equipment[eq.id] = cb.checked;
+    });
+    saveState();
+    renderProgrammer();
+  }
+
+  function updateCapabilities() {
+    state.program.capabilities.pullup = Math.max(0, Number(document.getElementById('cap-pullup').value) || 0);
+    state.program.capabilities.pushup = Math.max(0, Number(document.getElementById('cap-pushup').value) || 0);
+    state.program.capabilities.dips = Math.max(0, Number(document.getElementById('cap-dips').value) || 0);
+    state.program.capabilities.run5k = Math.max(14, Number(document.getElementById('cap-5k').value) || 26);
+
+    // Synchronise aussi avec Polyvalence
+    state.perfs.pullup = state.program.capabilities.pullup;
+    state.perfs.pushup = state.program.capabilities.pushup;
+    state.perfs.run5k = state.program.capabilities.run5k;
+    saveState();
+    renderPoly();
+    updateRadar();
+    renderProgrammer();
+  }
+
+  function selectWeekDay(dayKey) {
+    activeDayKey = dayKey;
+    renderProgrammer();
+  }
+
+  function getProgOffset(dayKey) {
+    return state.program.progression[dayKey] || 0;
+  }
+
+  function buildDayPlan(dayKey) {
+    const mode = state.program.mode; // 'home' | 'gym'
+    const eq = state.program.equipment;
+    const vest = Number(state.program.vestKg) || 0;
+    const cap = state.program.capabilities;
+    const bw = Number(state.profile.weight) || 63;
+    const age = Number(state.profile.ageYears) || 19;
+    const isFemale = state.profile.sex === 'F';
+    const isSenior = age >= 50;
+    const isYouth = age < 18;
+    const progStep = getProgOffset(dayKey); // -2..+10
+
+    const round25 = x => Math.max(2.5, Math.round(x / 2.5) * 2.5);
+    const setsBase = isSenior ? 3 : 4;
+    const restHeavy = isSenior ? '2:00–2:30' : '2:30–3:00';
+    const restMod = isSenior ? '1:30' : '1:30–2:00';
+
+    if (dayKey === 'ven') {
+      return {
+        title: 'Vendredi — Repos & Récupération Active',
+        meta: 'Croissance musculaire et système nerveux • 0 séance intense',
+        items: [
+          { name: 'Marche légère', scheme: '25–40 min', rest: '-', note: 'Favorise la circulation et le sommeil profond.' },
+          { name: 'Hydratation & protéines', scheme: `${Math.round(bw * 1.8)} g prot`, rest: '-', note: 'Respecte ton quota nutrition du jour.' },
+          { name: 'Mobilité douce (optionnel)', scheme: '10 min', rest: '-', note: 'Hanches, épaules et respiration nasale.' }
+        ]
+      };
+    }
+
+    if (dayKey === 'lun') {
+      // Tirage Force
+      const items = [];
+      if (mode === 'gym' && eq.barbell) {
+        const dlBase = state.perfs.deadlift ? state.perfs.deadlift * 0.78 : bw * (isFemale ? 0.7 : 1.0);
+        const dlLoad = round25(dlBase + progStep * 2.5);
+        items.push({ name: 'Soulevé de terre (barre)', scheme: `${setsBase}×5 @ ${dlLoad} kg`, rest: restHeavy, note: 'Dos neutre, gainage abdominal fort.' });
+        items.push({ name: 'Rowing barre / tirage horizontal', scheme: `4×8–10`, rest: restMod, note: 'Contrôle la phase excentrique (2 s).' });
+      } else if (eq.pullupBar) {
+        if (cap.pullup >= 10 && eq.vest && vest > 0) {
+          const load = Math.min(vest, Math.max(4, Math.round(vest * 0.5) + progStep * 2));
+          const reps = Math.max(4, Math.min(8, 5 + (progStep % 2)));
+          items.push({ name: `Tractions pronation lestées (+${load} kg)`, scheme: `${setsBase + 1}×${reps}`, rest: restHeavy, note: 'Amplitude complète, menton au-dessus de la barre.' });
+        } else if (cap.pullup >= 3) {
+          const rMin = Math.max(2, Math.floor(cap.pullup * 0.55) + Math.floor(progStep / 2));
+          const rMax = Math.max(rMin + 1, rMin + 2);
+          items.push({ name: 'Tractions strictes pronation', scheme: `${setsBase}×${rMin}–${rMax}`, rest: restHeavy, note: 'Sans kipping. Ajoute du lest dès que 4×8 sont faciles.' });
+        } else {
+          items.push({ name: eq.band ? 'Tractions assistées élastique' : 'Tractions négatives (descente 4 s)', scheme: `${setsBase}×${Math.max(4, 5 + progStep)}`, rest: restMod, note: 'Adapté pour bâtir ta première série de tractions strictes.' });
+        }
+        items.push({ name: eq.dumbbells ? 'Rowing haltère unilatéral' : 'Rowing inversé (table / barres basses)', scheme: `3×${Math.max(8, 10 + progStep)}`, rest: restMod, note: 'Tire les coudes vers les hanches, omoplates serrées.' });
+      } else {
+        items.push({ name: eq.dumbbells ? 'Rowing haltères' : 'Tirage serviette / table solide', scheme: `${setsBase}×${10 + progStep}`, rest: restMod, note: 'Aucun barre détectée : variante maison sûre.' });
+      }
+      items.push({ name: eq.pullupBar ? 'Relevés de genoux / jambes suspendus' : 'Gainage Hollow Hold', scheme: `3×${eq.pullupBar ? 10 + Math.max(0, progStep) + ' reps' : (30 + Math.max(0, progStep * 5)) + ' s'}`, rest: '1:00', note: 'Renforce la sangle abdominale et le grip.' });
+      items.push({ name: 'Gainage planche / côté', scheme: `3×${Math.max(25, 35 + progStep * 5)} s`, rest: '1:00', note: 'Bassin rétroversé, respiration fluide.' });
+      return {
+        title: `Lundi — Tirage Force (${mode === 'gym' ? 'Salle' : 'Maison'})`,
+        meta: `Progression actuelle : ${progStep >= 0 ? '+' : ''}${progStep} • Adapté à ${cap.pullup} tractions max`,
+        items
+      };
+    }
+
+    if (dayKey === 'mar') {
+      // Jambes & Explosivité
+      const items = [];
+      if (isSenior) {
+        items.push({ name: 'Montées sur box / marche contrôlées', scheme: `3×10 / jambe`, rest: restMod, note: 'Priorité à la sécurité articulaire (50+ ans).' });
+      } else {
+        items.push({ name: 'Sauts verticaux (CMJ) / Box jumps', scheme: `4×${Math.max(4, 5 + Math.floor(progStep / 2))}`, rest: '2:00', note: 'Repos complet : chaque saut doit être explosif.' });
+      }
+      if (mode === 'gym' && eq.barbell) {
+        const sqBase = state.perfs.squat ? state.perfs.squat * 0.78 : bw * (isFemale ? 0.65 : 0.9);
+        const sqLoad = round25(sqBase + progStep * 2.5);
+        items.push({ name: 'Squat arrière (barre)', scheme: `${setsBase}×5 @ ${sqLoad} kg`, rest: restHeavy, note: 'Talons ancrés, genoux dans l’axe des orteils.' });
+        items.push({ name: 'Fentes bulgares / Soulevé roumain', scheme: `3×8–10`, rest: restMod, note: 'Équilibre gauche/droite.' });
+      } else {
+        const vestTxt = (eq.vest && vest > 0) ? ` (+${Math.min(vest, Math.max(4, vest + (progStep > 2 ? 2 : 0)))} kg)` : '';
+        items.push({ name: `Squat bulgare${vestTxt}`, scheme: `${setsBase}×${Math.max(6, 8 + Math.floor(progStep / 2))} / jambe`, rest: restMod, note: 'Travail unilatéral redoutable sans barre lourde.' });
+        items.push({ name: eq.dumbbells ? 'Soulevé roumain haltères' : 'Pont fessier 1 jambe (ischios)', scheme: `3×${Math.max(8, 10 + progStep)} / jambe`, rest: '1:15', note: 'Protège les ischios pour le sprint.' });
+      }
+      items.push({ name: 'Mollets sur marche (1 jambe)', scheme: `3×${Math.max(12, 15 + progStep)}`, rest: '1:00', note: 'Pause 1 s en bas et en haut.' });
+      return {
+        title: `Mardi — Jambes & Explosivité (${mode === 'gym' ? 'Salle' : 'Maison'})`,
+        meta: isSenior ? 'Version articulations protégées (50+ ans)' : 'Puissance des fibres rapides + force unilatérale',
+        items
+      };
+    }
+
+    if (dayKey === 'mer') {
+      // Technique & Mobilité
+      return {
+        title: 'Mercredi — Technique & Mobilité',
+        meta: 'Proprioception, gainage, amplitudes et récupération',
+        items: [
+          { name: age >= 60 ? 'Équilibre unipodal (yeux ouverts)' : 'Handstand au mur (ventre au mur)', scheme: `${isSenior ? 3 : 4}×${Math.max(15, 25 + progStep * 5)} s`, rest: '1:30', note: 'Alignement poignets–épaules–bassin.' },
+          { name: 'Squat profond tenu (Asian Squat)', scheme: '2×60 s', rest: '0:45', note: 'Talons collés au sol, ouvre hanches et chevilles.' },
+          { name: 'Mobilité épaules / ouverture thoracique', scheme: '3×10 reps lentes', rest: '0:30', note: 'Prévient les douleurs d’épaule sur dips/pompes.' },
+          { name: 'Équilibre unipodal (yeux fermés)', scheme: `3×${Math.max(15, 20 + progStep * 5)} s / jambe`, rest: '0:45', note: 'Travail du pilier Mobilité du Radar.' },
+          { name: 'Étirements ischios (Sit-and-Reach)', scheme: '3×45 s', rest: '-', note: 'Souplesse chaîne postérieure sans à-coups.' }
+        ]
+      };
+    }
+
+    if (dayKey === 'jeu') {
+      // Poussée Force
+      const items = [];
+      if (mode === 'gym' && eq.barbell && eq.bench) {
+        const bpBase = state.perfs.bench ? state.perfs.bench * 0.78 : bw * (isFemale ? 0.45 : 0.75);
+        const bpLoad = round25(bpBase + progStep * 2.5);
+        items.push({ name: 'Développé couché (barre)', scheme: `${setsBase}×5 @ ${bpLoad} kg`, rest: restHeavy, note: 'Omoplates serrées, contact poitrine contrôlé.' });
+        items.push({ name: eq.parallettes ? 'Dips contrôlés' : 'Développé militaire haltères/barre', scheme: `3×8–10`, rest: restMod, note: 'Force d’épaule et triceps.' });
+      } else {
+        // Maison
+        if (cap.pushup >= 25 && eq.vest && vest > 0) {
+          items.push({ name: `Pompes strictes lestées (+${vest} kg)`, scheme: `${setsBase}×${Math.max(6, 10 + Math.floor(progStep / 2))}`, rest: restMod, note: 'Corps gainé, poitrine frôle le sol.' });
+        } else if (cap.pushup >= 8) {
+          const r = Math.max(6, Math.floor(cap.pushup * 0.55) + Math.floor(progStep / 2));
+          items.push({ name: eq.parallettes ? 'Pompes profondes sur parallèles' : 'Pompes strictes', scheme: `${setsBase}×${r}`, rest: restMod, note: 'Amplitude augmentée sur parallèles.' });
+        } else {
+          items.push({ name: 'Pompes inclinées (mains surélevées)', scheme: `${setsBase}×${Math.max(6, 8 + progStep)}`, rest: restMod, note: 'Idéal pour progresser proprement vers le sol.' });
+        }
+
+        if (eq.parallettes && cap.dips >= 3) {
+          items.push({ name: 'Dips stricts', scheme: `3×${Math.max(4, Math.floor(cap.dips * 0.65) + Math.floor(progStep / 2))}`, rest: restMod, note: 'Descends contrôlé sans forcer sur les épaules.' });
+        } else {
+          items.push({ name: 'Pompes serrées (triceps) / Pike push-ups', scheme: `3×${Math.max(6, 8 + Math.floor(progStep / 2))}`, rest: restMod, note: 'Renforce les triceps et les épaules.' });
+        }
+      }
+      items.push({ name: 'L-sit / Hollow hold (abdos)', scheme: `3×${Math.max(15, 20 + progStep * 3)} s`, rest: '1:00', note: 'Solidité du tronc.' });
+      return {
+        title: `Jeudi — Poussée Force (${mode === 'gym' ? 'Salle' : 'Maison'})`,
+        meta: `Adapté à ${cap.pushup} pompes max & ${cap.dips} dips`,
+        items
+      };
+    }
+
+    if (dayKey === 'sam') {
+      // Vitesse
+      const nSprints = isSenior ? 4 : Math.max(4, 5 + Math.floor(progStep / 2));
+      return {
+        title: 'Samedi — Vitesse & Explosivité Course',
+        meta: isSenior ? 'Version à intensité contrôlée (80 %)' : 'Échauffement obligatoire 12 min avant le premier sprint',
+        items: [
+          { name: 'Échauffement + gammes athlétiques', scheme: '10–12 min', rest: '-', note: 'Footing léger + montées de genoux + talons-fesses.' },
+          { name: 'Accélérations progressives', scheme: '3×30 m @ 80 %', rest: '1:30', note: 'Montée en température des ischios.' },
+          { name: isSenior ? 'Foulées rapides contrôlées' : 'Sprints explosifs', scheme: `${nSprints}×40 m`, rest: '2:30–3:00', note: 'Repos complet pour maintenir une vitesse maximale.' },
+          { name: 'Retour au calme', scheme: '5 min marche', rest: '-', note: 'Hydratation et respiration.' }
+        ]
+      };
+    }
+
+    // dim: Endurance
+    const pace5k = Number(cap.run5k) || 26;
+    const minPerKm = pace5k / 5;
+    const z2Low = (minPerKm + 1.1).toFixed(1).replace('.', 'm');
+    const z2High = (minPerKm + 1.6).toFixed(1).replace('.', 'm');
+    const durMin = Math.min(75, Math.max(25, (isYouth || isSenior ? 30 : 40) + progStep * 5));
+    return {
+      title: 'Dimanche — Endurance Fondamentale (Zone 2)',
+      meta: `Allure repère calculée sur ton 5K (${pace5k} min) : ~${z2Low}–${z2High}/km`,
+      items: [
+        { name: 'Footing continu Zone 2', scheme: `${durMin} min`, rest: '-', note: 'Tu dois pouvoir parler par phrases courtes (aisance respiratoire).' },
+        { name: 'Option alternative (sans course)', scheme: `${durMin} min vélo / natation / marche rapide`, rest: '-', note: 'Idéal si tes genoux sont fatigués.' },
+        { name: '4 lignes droites souples', scheme: '4×60 m', rest: '1:00', note: 'En fin de séance pour garder du dynamisme.' }
+      ]
+    };
+  }
+
+  function renderProgrammer() {
+    // Boutons mode
+    const homeBtn = document.getElementById('mode-btn-home');
+    const gymBtn = document.getElementById('mode-btn-gym');
+    const isHome = state.program.mode === 'home';
+    homeBtn.className = isHome ? 'px-3 py-1.5 rounded-xl font-semibold bg-emerald-500 text-black' : 'px-3 py-1.5 rounded-xl font-semibold bg-gray-800 text-gray-300';
+    gymBtn.className = !isHome ? 'px-3 py-1.5 rounded-xl font-semibold bg-emerald-500 text-black' : 'px-3 py-1.5 rounded-xl font-semibold bg-gray-800 text-gray-300';
+
+    // Matériel
+    document.getElementById('eq-vest-kg').value = state.program.vestKg;
+    document.getElementById('equipment-grid').innerHTML = EQUIPMENT_DEFS.map(eq => `
+      <label class="flex items-center gap-2 p-2 rounded-lg bg-gray-800/70 border border-gray-700/60 cursor-pointer hover:border-emerald-500/40">
+        <input type="checkbox" id="eq-cb-${eq.id}" ${state.program.equipment[eq.id] ? 'checked' : ''} onchange="updateEquipment()" class="accent-emerald-500">
+        <i class="fa-solid ${eq.icon} text-gray-400 w-4 text-center"></i>
+        <span class="truncate">${eq.label}</span>
+      </label>
+    `).join('');
+
+    // Capacités
+    document.getElementById('prog-profile-hint').textContent = `Profil : ${state.profile.sex} • ${state.profile.ageYears || 19} ans • ${state.profile.weight} kg`;
+    document.getElementById('cap-pullup').value = state.program.capabilities.pullup;
+    document.getElementById('cap-pushup').value = state.program.capabilities.pushup;
+    document.getElementById('cap-dips').value = state.program.capabilities.dips;
+    document.getElementById('cap-5k').value = state.program.capabilities.run5k;
+
+    // Onglets semaine
+    document.getElementById('week-day-tabs').innerHTML = WEEK_DAYS.map(d => {
+      const active = d.key === activeDayKey;
+      const isRest = d.key === 'ven';
+      return `
+        <button onclick="selectWeekDay('${d.key}')" class="px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap border transition ${
+          active
+            ? 'bg-emerald-500 text-black border-emerald-400'
+            : isRest
+              ? 'bg-gray-900 text-gray-500 border-gray-800'
+              : 'bg-gray-800/80 text-gray-300 border-gray-700 hover:text-white'
+        }">
+          <div>${d.short}</div>
+          <div class="text-[10px] font-normal opacity-80">${d.theme.split(' ')[0]}</div>
+        </button>
+      `;
+    }).join('');
+
+    // Contenu du jour
+    const plan = buildDayPlan(activeDayKey);
+    document.getElementById('day-plan-title').textContent = plan.title;
+    document.getElementById('day-plan-meta').textContent = plan.meta;
+
+    const checked = state.program.checkedToday[activeDayKey] || {};
+    document.getElementById('day-plan-exercises').innerHTML = plan.items.map((item, idx) => {
+      const done = !!checked[idx];
+      return `
+        <div onclick="togglePlanItem('${activeDayKey}', ${idx})" class="flex items-start gap-3 p-3 rounded-xl bg-gray-900/80 border ${done ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-gray-800'} cursor-pointer">
+          <div class="w-5 h-5 mt-0.5 rounded-md border flex-shrink-0 flex items-center justify-center ${done ? 'bg-emerald-500 border-emerald-500 text-black' : 'border-gray-600'}">
+            ${done ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <span class="text-sm font-semibold ${done ? 'line-through text-gray-500' : 'text-white'}">${item.name}</span>
+              <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-lg">${item.scheme}</span>
+            </div>
+            <div class="text-[11px] text-gray-400 mt-1 flex flex-wrap justify-between gap-2">
+              <span>${item.note}</span>
+              ${item.rest !== '-' ? `<span class="text-gray-300"><i class="fa-regular fa-clock mr-1"></i>Repos ${item.rest}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('prog-last-decision').textContent = state.program.lastDecision || '';
+  }
+
+  function togglePlanItem(dayKey, idx) {
+    if (!state.program.checkedToday[dayKey]) state.program.checkedToday[dayKey] = {};
+    state.program.checkedToday[dayKey][idx] = !state.program.checkedToday[dayKey][idx];
+    saveState();
+    renderProgrammer();
+  }
+
+  function resetTodayProgression() {
+    state.program.checkedToday[activeDayKey] = {};
+    saveState();
+    renderProgrammer();
+  }
+
+  function completeGuidedSession(feeling) {
+    const dayObj = WEEK_DAYS.find(d => d.key === activeDayKey);
+    const plan = buildDayPlan(activeDayKey);
+    const prev = getProgOffset(activeDayKey);
+    let next = prev;
+    let verdict = '';
+
+    if (feeling === 'easy') {
+      next = Math.min(12, prev + 1);
+      verdict = `Séance jugée facile → progression augmentée (+1 cran) pour le prochain ${dayObj.full}.`;
+    } else if (feeling === 'good') {
+      verdict = `Séance validée ! On maintient ce niveau solide avant d’augmenter.`;
+    } else {
+      next = Math.max(-2, prev - 1);
+      verdict = `Séance jugée difficile → volume/charge légèrement ajustés (-1 cran) pour récupérer proprement.`;
+    }
+
+    state.program.progression[activeDayKey] = next;
+    state.program.checkedToday[activeDayKey] = {};
+    state.program.lastDecision = verdict;
+
+    state.workouts.unshift({
+      id: Date.now(),
+      date: new Date().toLocaleDateString('fr-FR'),
+      title: `${dayObj.full} — ${dayObj.theme} (${state.program.mode === 'gym' ? 'Salle' : 'Maison'})`,
+      notes: `${plan.items.map(i => i.name + ' (' + i.scheme + ')').join(' • ')} | Ressenti : ${feeling === 'easy' ? 'Facile (+1)' : feeling === 'good' ? 'Bien' : 'Dur (-1)'}`
+    });
+
+    saveState();
+    renderHabits();
+    renderProgrammer();
+  }
+
+  // Chrono de repos
+  function updateRestDisplay() {
+    const m = String(Math.floor(restSecondsLeft / 60)).padStart(2, '0');
+    const s = String(restSecondsLeft % 60).padStart(2, '0');
+    const el = document.getElementById('rest-timer-display');
+    if (el) el.textContent = `${m}:${s}`;
+  }
+
+  function startRestTimer(sec) {
+    stopRestTimer();
+    restSecondsLeft = sec;
+    updateRestDisplay();
+    restTimerInterval = setInterval(() => {
+      restSecondsLeft--;
+      if (restSecondsLeft <= 0) {
+        stopRestTimer();
+        restSecondsLeft = 0;
+        updateRestDisplay();
+        const el = document.getElementById('rest-timer-display');
+        if (el) el.classList.add('text-emerald-400');
+        return;
+      }
+      updateRestDisplay();
+    }, 1000);
+  }
+
+  function stopRestTimer() {
+    if (restTimerInterval) clearInterval(restTimerInterval);
+    restTimerInterval = null;
+    const el = document.getElementById('rest-timer-display');
+    if (el) el.classList.remove('text-emerald-400');
+  }
+
+  // ===== HABITS & WORKOUTS =====
   function toggleHabit(id) {
     const h = state.habits.find(x => x.id === id);
     if (h) h.done = !h.done;
@@ -1435,9 +1993,11 @@
     if (!confirm('Réinitialiser les repas et cases cochées du jour ?')) return;
     state.meals = [];
     state.habits.forEach(h => h.done = false);
+    state.program.checkedToday = {};
     saveState();
     renderNutrition();
     renderHabits();
+    renderProgrammer();
   }
 
   function exportData() {
@@ -1463,12 +2023,13 @@
           profile: { height: 170, weight: 63, age: '18-29', ageYears: 19, sex: 'H', activity: 1.55, goal: 'bulk', nutriMode: 'auto', kcalTarget: 2860, ...(imported.profile || {}) },
           encyclopedies: { 2026: BASE_EXERCISES, ...(imported.encyclopedies || {}) },
           perfs: { ...DEFAULT_PERFS, ...(imported.perfs || {}) },
-          weighIns: imported.weighIns || []
+          weighIns: imported.weighIns || [],
+          program: { ...DEFAULT_PROGRAM, ...(imported.program || {}) }
         };
         syncTargetsFromProfile(false);
         saveState();
         closeSettings();
-        renderPoly(); renderEncyclopediaYears(); renderNutrition(); renderNutritionCalc(); renderHabits(); updateRadar();
+        renderPoly(); renderEncyclopediaYears(); renderNutrition(); renderNutritionCalc(); renderHabits(); renderProgrammer(); updateRadar();
       } catch { alert('Fichier JSON invalide.'); }
     };
     reader.readAsText(file);
@@ -1514,14 +2075,14 @@
 
     saveState();
     closeSettings();
-    renderPoly(); renderNutrition(); renderNutritionCalc(); updateRadar();
+    renderPoly(); renderNutrition(); renderNutritionCalc(); renderProgrammer(); updateRadar();
   }
 
   const dateStr = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   document.getElementById('header-date').textContent = dateStr;
   document.getElementById('sidebar-date').textContent = dateStr;
   syncTargetsFromProfile(false);
-  renderPoly(); renderEncyclopediaYears(); renderNutrition(); renderNutritionCalc(); renderHabits(); updateRadar();
+  renderPoly(); renderEncyclopediaYears(); renderNutrition(); renderNutritionCalc(); renderHabits(); renderProgrammer(); updateRadar();
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1734,3 +2295,4 @@
 </script>
 </body>
 </html>
+Affichage de index.html
